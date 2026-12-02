@@ -205,6 +205,49 @@ def season_file(season: int) -> Path:
     return DATA_DIR / f"season_{season}.json"
 
 
+QUALIFYING_TIME_FALLBACKS = {
+    # Jolpica published the classification with blank lap times.
+    # https://www.formula1.com/en/results/2026/races/1301/qatar/qualifying
+    (2026, 22): {
+        "russell": ("1:22.557", "1:22.079", "1:21.695"),
+        "antonelli": ("1:22.708", "1:22.373", "1:21.823"),
+        "norris": ("1:22.993", "1:22.540", "1:22.175"),
+        "piastri": ("1:23.165", "1:22.615", "1:22.245"),
+        "hadjar": ("1:22.858", "1:22.344", "1:22.291"),
+        "max_verstappen": ("1:22.833", "1:22.435", "1:22.332"),
+        "leclerc": ("1:23.369", "1:23.005", "1:22.955"),
+        "arvid_lindblad": ("1:23.438", "1:23.071", "1:23.032"),
+        "hamilton": ("1:23.550", "1:23.118", "1:23.108"),
+        "lawson": ("1:24.100", "1:23.127", "1:23.134"),
+        "bearman": ("1:23.819", "1:23.367", None),
+        "gasly": ("1:23.675", "1:23.568", None),
+        "bortoleto": ("1:23.985", "1:23.654", None),
+        "colapinto": ("1:24.274", "1:23.659", None),
+        "rafael_camara": ("1:24.026", "1:23.863", None),
+        "hulkenberg": ("1:23.867", "1:23.899", None),
+        "sainz": ("1:24.370", None, None),
+        "albon": ("1:24.552", None, None),
+        "alonso": ("1:24.710", None, None),
+        "stroll": ("1:25.250", None, None),
+        "bottas": ("1:25.363", None, None),
+        "perez": ("1:25.799", None, None),
+    },
+}
+
+
+def fill_missing_qualifying_times(season: int, round_no: int, quali: dict | None) -> None:
+    times_by_driver = QUALIFYING_TIME_FALLBACKS.get((season, round_no), {})
+    if not times_by_driver:
+        return
+
+    for row in (quali or {}).get("QualifyingResults", []):
+        times = times_by_driver.get(row["Driver"].get("driverId"))
+        if times:
+            for session, lap_time in zip(("Q1", "Q2", "Q3"), times):
+                if lap_time and not row.get(session):
+                    row[session] = lap_time
+
+
 def extract_round_summary(season: int, race: dict, quali: dict | None, sprint: dict | None) -> dict:
     race_results = race.get("Results", [])
     race_winner = race_results[0] if race_results else {}
@@ -484,6 +527,7 @@ def build_season_dataset(season: int) -> dict:
         quali_details = fetch(f"{season}/{round_no}/qualifying.json")
         quali_races = quali_details["MRData"]["RaceTable"]["Races"]
         quali_payload = quali_races[0] if quali_races else None
+        fill_missing_qualifying_times(season, round_no, quali_payload)
 
         sprint_payload = None
         if season >= 2021 and "Sprint" in race:

@@ -134,6 +134,7 @@ SEASON_DRIVER_PAGE_SLUGS: dict[int, dict[str, str]] = {
         "Fernando Alonso": "fernando-alonso",
         "Kimi Antonelli": "kimi-antonelli",
         "Oliver Bearman": "oliver-bearman",
+        "Rafael Camara": "rafael-camara",
         "Gabriel Bortoleto": "gabriel-bortoleto",
         "Franco Colapinto": "franco-colapinto",
         "Pierre Gasly": "pierre-gasly",
@@ -188,7 +189,9 @@ DRIVER_SLUGS = {
     "oliver bearman": "bearman",
     "oscar piastri": "piastri",
     "pierre gasly": "gasly",
+    "rafael camara": "camara",
     "robert kubica": "kubica",
+    "ryo hirakawa": "hirakawa",
     "sebastian vettel": "vettel",
     "sergio perez": "perez",
     "valtteri bottas": "bottas",
@@ -338,6 +341,15 @@ def compose_2026_driver_card(image_bytes: bytes, theme_hex: str, output_size: in
 
 
 def fetch_2026_driver_card(name: str) -> bytes | None:
+    if name == "Ryo Hirakawa":
+        # Formula 1's portrait is available without an active driver profile.
+        image_url = (
+            "https://media.formula1.com/image/upload/f_png,c_fill,w_720,q_auto/"
+            "v1740000000/common/f1/2026/haas/ryohir01/2026haasryohir01right.webp"
+        )
+        raw = fetch_bytes(image_url, reject_cloudinary_missing=True)
+        return compose_2026_driver_card(raw, "dee1e2") if raw else None
+
     page_slug = SEASON_DRIVER_PAGE_SLUGS.get(2026, {}).get(name)
     if not page_slug:
         return None
