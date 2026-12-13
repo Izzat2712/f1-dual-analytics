@@ -101,8 +101,7 @@ const TELEMETRY_CARDS = [
   { key: "rpm", title: "RPM", dataKey: "rpm", color: "#a78bfa", unit: "rpm" },
 ];
 
-const SUPPORTED_SEASON_MIN = 2021;
-const SUPPORTED_SEASON_MAX = 2026;
+const FALLBACK_SEASON = 2026;
 
 function useDidUpdateEffect(effect, deps) {
   const didMountRef = useRef(false);
@@ -114,15 +113,6 @@ function useDidUpdateEffect(effect, deps) {
     }
     return effect();
   }, deps);
-}
-
-function sanitizeSeasonValue(value, fallback = 2026) {
-  const parsed = Number.parseInt(String(value || "").trim(), 10);
-  if (!parsed) return fallback;
-  if (parsed < SUPPORTED_SEASON_MIN || parsed > SUPPORTED_SEASON_MAX) {
-    return fallback;
-  }
-  return parsed;
 }
 
 const DRIVER_PHOTO_SLUGS = {
@@ -711,7 +701,7 @@ function NextSessionCountdown() {
   );
 }
 
-function NextSessionCountdownSplit() {
+function NextSessionCountdownSplit({ season }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [scheduleRounds, setScheduleRounds] = useState([]);
 
@@ -721,12 +711,12 @@ function NextSessionCountdownSplit() {
   }, []);
 
   useEffect(() => {
-    getSessionSchedule(2026).then((payload) => {
+    getSessionSchedule(season).then((payload) => {
       setScheduleRounds(Array.isArray(payload?.rounds) ? payload.rounds : []);
     }).catch(() => {
       setScheduleRounds([]);
     });
-  }, []);
+  }, [season]);
 
   const normalizedRounds = useMemo(() => {
     return (scheduleRounds || [])
@@ -4073,8 +4063,9 @@ function LinkedinIcon() {
 
 export default function App() {
   const [mode, setMode] = useState("casual");
-  const [season, setSeason] = useState(2026);
+  const [season, setSeason] = useState(FALLBACK_SEASON);
   const [seasons, setSeasons] = useState([]);
+  const latestSeason = seasons.length ? Math.max(...seasons) : FALLBACK_SEASON;
   const [roundNo, setRoundNo] = useState(1);
   const [overview, setOverview] = useState(null);
   const [race, setRace] = useState(null);
@@ -4085,7 +4076,11 @@ export default function App() {
   );
 
   useEffect(() => {
-    getSeasons().then((data) => setSeasons(data?.seasons || []));
+    getSeasons().then((data) => {
+      if (!Array.isArray(data?.seasons) || !data.seasons.length) return;
+      setSeasons(data.seasons);
+      setSeason(Math.max(...data.seasons));
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -4148,7 +4143,7 @@ export default function App() {
               <button className={mode === "engineering" ? "active" : ""} onClick={() => setMode("engineering")}>Nerd Mode</button>
               <div className="form-row">
                 <span className="small">Season</span>
-                <select value={season} onChange={(e) => setSeason(sanitizeSeasonValue(e.target.value, 2026))}>
+                <select value={season} onChange={(e) => setSeason(Number(e.target.value))}>
                   {seasons.map((s) => (
                     <option key={s} value={s}>{s}</option>
                   ))}
@@ -4196,7 +4191,7 @@ export default function App() {
               </div>
             </div>
           </div>
-          <NextSessionCountdownSplit />
+          <NextSessionCountdownSplit season={latestSeason} />
         </div>
       </section>
 

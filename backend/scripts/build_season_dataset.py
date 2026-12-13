@@ -41,8 +41,9 @@ def main() -> None:
         build_many(args.start, args.end, args.force_refresh)
         return
 
-    load_or_build_season(2026, force_refresh=args.force_refresh)
-    print("Built season 2026")
+    latest = SUPPORTED_SEASONS[-1]
+    load_or_build_season(latest, force_refresh=args.force_refresh)
+    print(f"Built season {latest}")
 
 
 if __name__ == "__main__":

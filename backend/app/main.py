@@ -21,12 +21,14 @@ from sklearn.linear_model import LinearRegression
 
 from .season_data import (
     BASE,
+    POSITIONS_CACHE_VERSION,
     SUPPORTED_SEASONS,
     fetch,
     load_or_build_season,
     map_driver,
     normalize_constructor_name,
     power_unit_for_team,
+    retry_delay,
     season_file,
 )
 
@@ -188,7 +190,6 @@ ROUND_SESSION_SCHEDULE_CACHE: dict[tuple[int, int], list[dict]] = {}
 SEASON_SESSION_SCHEDULE_CACHE: dict[int, list[dict]] = {}
 QUALI_SIM_CACHE: dict[tuple[int, int, int, int, int], dict] = {}
 POSITIONS_CACHE_DIR = Path(__file__).resolve().parents[1] / "data" / "positions_cache"
-POSITIONS_CACHE_VERSION = 15
 LIVE_ROUND_OFFSET_BY_SEASON = {}
 LIVE_RESULT_ROUND_OVERRIDES = {}
 CANCELLED_ROUNDS_BY_SEASON = {}
@@ -2578,6 +2579,8 @@ def load_official_results_rows(season: int, round_no: int, session_kind: str = "
 
 
 def fetch_positions_fast(path: str, **query: str | int) -> dict:
+    if os.environ.get("UPDATE_GP_STRICT_TIMING") == "1":
+        return fetch(path, **query)
     qs = f"?{urlencode(query)}" if query else ""
     url = f"{BASE}/{path}{qs}"
     attempts = 0
@@ -2661,8 +2664,11 @@ def fetch_openf1(
             if exc.code == 401 and not refreshed_auth and OPENF1_USERNAME and OPENF1_PASSWORD:
                 refreshed_auth = True
                 continue
-            if exc.code == 429 and attempts < max_attempts:
-                time.sleep(0.35 * attempts)
+            if exc.code in {429, 500, 502, 503, 504} and attempts < max_attempts:
+                delay = retry_delay(exc.headers.get("Retry-After"), attempts - 1)
+                if delay > 60:
+                    raise
+                time.sleep(delay)
                 continue
             raise
         except URLError:
@@ -3151,7 +3157,7 @@ def casual_rounds(season: int = Query(2025)) -> dict:
 
 
 @app.get("/api/casual/session-schedule")
-def casual_session_schedule(season: int = Query(2026)) -> dict:
+def casual_session_schedule(season: int = Query(SUPPORTED_SEASONS[-1])) -> dict:
     if season not in SUPPORTED_SEASONS:
         raise HTTPException(
             status_code=400,
@@ -3938,6 +3944,8 @@ def build_round_positions(season: int, round_no: int, session_kind: str = "race"
 
         lap_map: dict[int, dict] = {}
         lap_timing_seconds: dict[int, dict[str, float]] = {}
+        strict_timing = os.environ.get("UPDATE_GP_STRICT_TIMING") == "1"
+        timing_keys: set[tuple[int, str]] = set()
         for page in all_pages:
             page_races = page.get("MRData", {}).get("RaceTable", {}).get("Races", [])
             page_payload = page_races[0] if page_races else {}
@@ -3951,6 +3959,8 @@ def build_round_positions(season: int, round_no: int, session_kind: str = "race"
                 lap_row = lap_map.setdefault(lap_no, {"lap": lap_no})
                 timing_row = lap_timing_seconds.setdefault(lap_no, {})
                 for timing in lap.get("Timings", []):
+                    if strict_timing:
+                        timing_keys.add((lap_no, timing["driverId"]))
                     driver_name = driver_id_to_name.get(timing.get("driverId", ""))
                     if not driver_name:
                         continue
@@ -3963,6 +3973,12 @@ def build_round_positions(season: int, round_no: int, session_kind: str = "race"
                         continue
                     lap_row[driver_name] = position
 
+        if strict_timing and (
+            target_laps <= 0
+            or not set(range(1, target_laps + 1)).issubset(lap_map)
+            or len(timing_keys) != total_rows
+        ):
+            lap_map.clear()
         laps = [lap_map[n] for n in sorted(lap_map.keys())]
         if not laps:
             openf1_lap_times, openf1_max_lap = load_openf1_lap_times_by_driver(season, round_payload, normalized_session)

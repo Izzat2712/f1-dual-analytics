@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import math
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -9,7 +12,11 @@ from urllib.request import urlopen
 
 BASE = "https://api.jolpi.ca/ergast/f1"
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
-SUPPORTED_SEASONS = list(range(2021, 2027))
+POSITIONS_CACHE_VERSION = 15
+SUPPORTED_SEASONS = sorted(
+    set(range(2021, 2027))
+    | {int(path.stem.removeprefix("season_")) for path in DATA_DIR.glob("season_[0-9][0-9][0-9][0-9].json")}
+)
 _LAST_FETCH_TS = 0.0
 
 PRESEASON_2026_DRIVER_STANDINGS = [
@@ -132,28 +139,42 @@ def fetch(path: str, **query: str | int) -> dict:
     global _LAST_FETCH_TS
     qs = f"?{urlencode(query)}" if query else ""
     url = f"{BASE}/{path}{qs}"
-    attempts = 0
-    while True:
-        attempts += 1
+    for attempt in range(5):
+        elapsed = time.monotonic() - _LAST_FETCH_TS
+        if elapsed < 0.3:
+            time.sleep(0.3 - elapsed)
+        _LAST_FETCH_TS = time.monotonic()
         try:
-            now = time.time()
-            elapsed = now - _LAST_FETCH_TS
-            if elapsed < 0.22:
-                time.sleep(0.22 - elapsed)
-            with urlopen(url, timeout=30) as response:
-                payload = json.loads(response.read().decode("utf-8"))
-            _LAST_FETCH_TS = time.time()
-            return payload
+            with urlopen(url, timeout=15) as response:
+                return json.load(response)
         except HTTPError as exc:
-            if exc.code == 429 and attempts < 12:
-                time.sleep(min(25.0, 2.0 * attempts))
-                continue
-            raise
-        except URLError:
-            if attempts < 12:
-                time.sleep(min(25.0, 2.0 * attempts))
-                continue
-            raise
+            if exc.code not in {429, 500, 502, 503, 504} or attempt == 4:
+                raise
+            delay = retry_delay(exc.headers.get("Retry-After"), attempt)
+            if delay > 60:
+                raise
+        except (URLError, TimeoutError, json.JSONDecodeError):
+            if attempt == 4:
+                raise
+            delay = retry_delay(None, attempt)
+        time.sleep(delay)
+
+
+def retry_delay(header: str | None, attempt: int) -> float:
+    delay = 2 ** (attempt + 1)
+    if not header:
+        return delay
+    try:
+        seconds = float(header)
+        return max(delay, seconds) if math.isfinite(seconds) else delay
+    except ValueError:
+        try:
+            until = parsedate_to_datetime(header)
+            if until.tzinfo is None:
+                until = until.replace(tzinfo=timezone.utc)
+            return max(delay, (until - datetime.now(timezone.utc)).total_seconds())
+        except (TypeError, ValueError, OverflowError):
+            return delay
 
 
 def map_driver(driver: dict) -> str:
@@ -491,6 +512,26 @@ def ensure_power_unit_data(data: dict) -> bool:
     return changed
 
 
+def classification_rows(season: int, kind: str, race: dict) -> list[dict]:
+    fields = {"race": "Results", "qualifying": "QualifyingResults", "sprint": "SprintResults"}
+    rows = []
+    for item in race.get(fields[kind], []):
+        row = {
+            "position": parse_int(item.get("position")),
+            "driver": map_driver(item["Driver"]),
+            "team": normalize_constructor_name(season, item["Constructor"]["name"]),
+        }
+        if kind == "race":
+            row.update(time=format_result_time(item), points=float(item["points"]),
+                       grid=parse_int(item.get("grid")), status=item["status"])
+        elif kind == "sprint":
+            row.update(points=float(item["points"]), time=item.get("Time", {}).get("time"))
+        else:
+            row.update(q1=item.get("Q1"), q2=item.get("Q2"), q3=item.get("Q3"))
+        rows.append(row)
+    return rows
+
+
 def build_season_dataset(season: int) -> dict:
     schedule_raw = fetch(f"{season}.json", limit=100)
     races = schedule_raw["MRData"]["RaceTable"]["Races"]
@@ -537,62 +578,18 @@ def build_season_dataset(season: int) -> dict:
 
         round_summary = extract_round_summary(season, race_payload, quali_payload, sprint_payload)
 
-        results = []
-        for res in race_payload.get("Results", []):
-            driver_name = map_driver(res["Driver"])
-            constructor_name = normalize_constructor_name(season, res["Constructor"]["name"])
-            race_points = float(res["points"])
-            results.append(
-                {
-                    "position": parse_int(res.get("position")),
-                    "driver": driver_name,
-                    "team": constructor_name,
-                    "time": format_result_time(res),
-                    "points": race_points,
-                    "grid": parse_int(res.get("grid")),
-                    "status": res["status"],
-                }
-            )
-            if driver_name in cumulative_driver_points:
-                cumulative_driver_points[driver_name] += race_points
-            if constructor_name in cumulative_constructor_points:
-                cumulative_constructor_points[constructor_name] += race_points
+        results = classification_rows(season, "race", race_payload)
+        qualifying = classification_rows(season, "qualifying", quali_payload or {})
+        sprint = classification_rows(season, "sprint", sprint_payload or {})
+        for row in results + sprint:
+            if row["driver"] in cumulative_driver_points:
+                cumulative_driver_points[row["driver"]] += row["points"]
+            if row["team"] in cumulative_constructor_points:
+                cumulative_constructor_points[row["team"]] += row["points"]
 
-        qualifying = []
-        if quali_payload:
-            for q in quali_payload.get("QualifyingResults", []):
-                qualifying.append(
-                    {
-                        "position": parse_int(q.get("position")),
-                        "driver": map_driver(q["Driver"]),
-                        "team": normalize_constructor_name(season, q["Constructor"]["name"]),
-                        "q1": q.get("Q1"),
-                        "q2": q.get("Q2"),
-                        "q3": q.get("Q3"),
-                    }
-                )
-
-        sprint = []
         sprint_qualifying = []
         if sprint_payload:
             sprint_rows = sprint_payload.get("SprintResults", [])
-            for s in sprint_rows:
-                driver_name = map_driver(s["Driver"])
-                constructor_name = normalize_constructor_name(season, s["Constructor"]["name"])
-                sprint_points = float(s["points"])
-                sprint.append(
-                    {
-                        "position": parse_int(s.get("position")),
-                        "driver": driver_name,
-                        "team": constructor_name,
-                        "points": sprint_points,
-                        "time": s.get("Time", {}).get("time"),
-                    }
-                )
-                if driver_name in cumulative_driver_points:
-                    cumulative_driver_points[driver_name] += sprint_points
-                if constructor_name in cumulative_constructor_points:
-                    cumulative_constructor_points[constructor_name] += sprint_points
             # Jolpica doesn't expose a separate sprint-qualifying endpoint.
             # Derive sprint-qualifying order from sprint starting grid.
             sprint_qualifying = sorted(
@@ -681,8 +678,8 @@ def build_season_dataset(season: int) -> dict:
 
 
 def load_or_build_season(season: int, force_refresh: bool = False) -> dict:
-    if season not in SUPPORTED_SEASONS:
-        raise RuntimeError(f"Season {season} is not supported. Supported: {SUPPORTED_SEASONS[0]}-{SUPPORTED_SEASONS[-1]}")
+    if not 2021 <= season <= 9999:
+        raise RuntimeError(f"Season {season} is outside the supported range.")
 
     target = season_file(season)
     if target.exists() and not force_refresh:

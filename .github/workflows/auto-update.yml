@@ -1,0 +1,131 @@
+name: Auto-update F1 data
+
+on:
+  schedule:
+    - cron: '13 0,6,12,18 * * *'
+    - cron: '13 1-5,7-11,13-17,19-23 * * *'
+    - cron: '43 * * * *'
+  workflow_dispatch:
+    inputs:
+      season:
+        description: 'Season year (blank uses the current calendar)'
+        type: string
+      round:
+        description: 'Round number (blank uses the weekend or latest race)'
+        type: string
+      dry_run:
+        description: 'Validate in isolation without staging, pushing, or deploying'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: f1-data-publish
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      (github.event_name == 'schedule' && vars.F1_AUTO_UPDATE_ENABLED == 'true') ||
+      (github.event_name == 'workflow_dispatch' &&
+       (inputs.dry_run || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+      DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && github.sha || github.event.repository.default_branch }}
+          persist-credentials: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
+          sparse-checkout: |
+            backend/app
+            backend/data
+            backend/scripts
+            backend/tests
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - name: Test automation
+        if: github.event_name == 'workflow_dispatch'
+        run: python -m unittest discover -s backend/tests -v
+      - name: Detect available updates
+        id: plan
+        timeout-minutes: 6
+        env:
+          F1_SEASON: ${{ inputs.season }}
+          F1_ROUND: ${{ inputs.round }}
+          EVENT_NAME: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          cadence=manual
+          if [[ "$EVENT_NAME" == schedule ]]; then
+            cadence=fast
+            if [[ "$CRON" == '13 0,6,12,18 * * *' ]]; then cadence=slow; fi
+          fi
+          python backend/scripts/auto_update.py plan --cadence "$cadence" --plan-file "$RUNNER_TEMP/f1-update-plan.json"
+      - name: Set up updater dependencies
+        if: steps.plan.outputs.ready == 'true'
+        timeout-minutes: 5
+        run: |
+          pwsh -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()'
+          python -m pip install --disable-pip-version-check -r backend/requirements.txt
+      - name: Run updater and validate generated data
+        if: steps.plan.outputs.ready == 'true'
+        timeout-minutes: 15
+        env:
+          OPENF1_ACCESS_TOKEN: ${{ secrets.OPENF1_ACCESS_TOKEN }}
+          OPENF1_USERNAME: ${{ secrets.OPENF1_USERNAME }}
+          OPENF1_PASSWORD: ${{ secrets.OPENF1_PASSWORD }}
+        run: |
+          args=(prepare --plan-file "$RUNNER_TEMP/f1-update-plan.json")
+          if [[ "$DRY_RUN" != true ]]; then args+=(--stage); fi
+          python backend/scripts/auto_update.py "${args[@]}"
+      - name: Commit and push validated data
+        id: push
+        if: steps.plan.outputs.ready == 'true' && env.DRY_RUN != 'true'
+        timeout-minutes: 2
+        run: |
+          if git diff --cached --quiet; then exit 0; fi
+          git diff --cached --check
+          git diff --cached --stat
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Update F1 weekend data'
+          git push origin "HEAD:refs/heads/$DEFAULT_BRANCH"
+          echo "published=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Request Render deployment when configured
+        if: steps.push.outputs.published == 'true'
+        timeout-minutes: 2
+        env:
+          DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+          PUBLISHED_SHA: ${{ steps.push.outputs.sha }}
+        run: |
+          if [[ -n "$DEPLOY_HOOK" ]] &&
+             ! curl --proto '=https' --fail --silent --output /dev/null --max-time 20 \
+               --retry 2 --retry-max-time 65 --request POST --url-query "ref=$PUBLISHED_SHA" --url "$DEPLOY_HOOK"; then
+            echo "::error::Render deploy hook failed. Check the Render dashboard for the pushed commit."
+            exit 1
+          fi
+      - name: Request Vercel deployment when configured
+        if: ${{ !cancelled() && steps.push.outputs.published == 'true' }}
+        timeout-minutes: 2
+        env:
+          DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          if [[ -n "$DEPLOY_HOOK" ]] &&
+             ! curl --proto '=https' --fail --silent --output /dev/null --max-time 20 \
+               --retry 2 --retry-max-time 65 --request POST --url "$DEPLOY_HOOK"; then
+            echo "::error::Vercel deploy hook failed. Check the Vercel dashboard for the pushed commit."
+            exit 1
+          fi
