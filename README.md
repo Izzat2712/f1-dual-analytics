@@ -9,67 +9,36 @@ Supports season and round navigation from 2021 through the latest published seas
 
 ## Website Features
 
-### Global
+The application shell includes a track ribbon, a next-session countdown for the latest published season, and shared **Season**, **Round**, and **Session** controls. Sprint is available on sprint weekends. On a fresh visit, the schedule selects the latest round whose first practice has started, or the first eligible round before the season starts. Choosing a round or opening a valid round link overrides that default.
 
-- Season selector and round selector
-- Track ribbon (circuit, country, locality, race date)
-- Next-session countdown card
-- Team/driver visual assets
-- Responsive layout for desktop and mobile
+| Mode | Workspace | Features |
+| --- | --- | --- |
+| Casual | Championship | Driver and constructor standings and driver, constructor, and power-unit points progression |
+| Casual | Race Weekend | Race results and qualifying, or sprint results and sprint starting grid, plus a season round summary |
+| Casual | Driver Form | Six independent driver slots across the latest five completed rounds |
+| Nerd | Positions | Lap-by-lap position history, driver filters, and a classification summary |
+| Nerd | Tyre Strategy | Stints by driver, tyre compounds, and per-stint timing details |
+| Nerd | H2H | Two-driver lap-time and sector comparisons with independent track-dominance lap selectors |
+| Nerd | Telemetry | Speed, gear, throttle, brake, and RPM cards with their own driver and lap selectors |
+| Nerd | Quali Sim | On-demand retrospective qualifying simulation |
 
-### Casual Mode
-
-- Driver standings table
-- Constructor standings table
-- Qualifying results
-- Round race results
-- Full-season round summary table
-- Driver points progression chart
-- Constructor points progression chart
-- Sprint-weekend handling where available
-
-### Nerd Mode
-
-- `Positions` tab
-  - Lap-by-lap position traces
-  - Race/sprint summary view
-  - Driver filtering and legends
-
-- `Tyre Strategy` tab
-  - Stint visualization by driver
-  - Compound coloring
-  - Per-stint detail popup
-
-- `H2H` tab
-  - Driver vs driver lap-time comparison
-  - Track dominance view and sector breakdown
-  - Race/sprint session switching
-
-- `Telemetry` tab
-  - Per-card driver and lap selectors
-  - OpenF1/synthetic source labels
-  - Cards for speed trace, gear shifts, throttle input, brake input, and RPM
-  - Per-card loading states and telemetry warnings
-
-- `Race Engineer` tab
-  - Driver analysis
-  - Lap prediction
-  - Strategy what-if simulation
-  - Network simulation
-  - Engineer radio recommendation
+Copy the address bar to share the active mode, season, round, session, and workspace. H2H driver pairs and telemetry card driver/lap selections are included when set. In-app workspace switches preserve compatible selections. Changing the season or round returns to Race and clears session-scoped comparisons. Changing the session clears those comparisons for the new session. Quali Sim uses the selected round's qualifying classification.
 
 ### Data Notes
 
-- Primary race result/lap context: Jolpica/Ergast
-- Telemetry source: OpenF1 when available, otherwise synthetic fallback
-- Tyre strategy uses OpenF1 compounds when authenticated with `OPENF1_ACCESS_TOKEN`, or with `OPENF1_USERNAME` and `OPENF1_PASSWORD` so the backend can refresh tokens automatically; Jolpica pit-stop data is not used for compounds because it cannot identify real tyre choices.
-- Sprint qualifying is derived from sprint grid when direct source data is unavailable
+- Published season snapshots and Jolpica supply classifications and calendar context. Position histories may be reconstructed from lap timing or carry positions forward over gaps.
+- OpenF1 supplies available car telemetry, sector timing, and recorded tyre compounds. Race H2H can fall back to Jolpica lap timing. Missing telemetry appears as unavailable or as a chart gap. Trace charts show lap sample progress.
+- Tyre stints can use pit boundaries to describe a stint range. Missing compounds display as UNKNOWN. Optional OpenF1 credentials support authenticated access.
+- The Sprint Starting Grid uses sprint result grid fields. The countdown retains the actual scheduled sprint qualifying label.
+- The qualifying simulator uses a seeded Monte Carlo model with recorded qualifying inputs and can include later standings.
+
+See [System Architecture](docs/architecture.md) and [Stage 1 progress](docs/stage1-progress.md).
 
 ## Automated race weekend updates
 
 The [Auto-update F1 data workflow](.github/workflows/auto-update.yml) uses the Jolpica calendar for the current UTC season and also checks the preceding season in January. It checks for qualifying, sprint and race classifications every 30 minutes from the first scheduled session until 48 hours after the final scheduled session. Outside that window it checks every six hours for recent updates and outstanding classifications. The lightweight calendar lookup still runs every 30 minutes so moved or postponed weekends can enter the faster polling window. Times come from the API. GitHub may delay scheduled runs. [GitHub schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
-The workflow checks classification rows before calling `update-gp.ps1` and checks archived laps before warming a positions cache. Race timing uses Jolpica with an OpenF1 fallback. Sprint timing uses the free OpenF1 historical API from 2023 onward. Practice results and standalone sprint qualifying are outside the existing dataset. Sprint qualifying order is populated when sprint results arrive. Season data and caches are validated independently, so classifications can publish while archived timing is still pending. Recent timing is retried for 21 days, and the most recent Grand Prix remains eligible until the next one starts. A manual run can target an older round. [OpenF1 historical API](https://openf1.org/)
+The workflow checks classification rows before calling `update-gp.ps1` and checks archived laps before warming a positions cache. Race timing uses Jolpica with an OpenF1 fallback. Sprint timing uses the free OpenF1 historical API from 2023 onward. Practice results and standalone sprint qualifying classifications are outside the existing dataset. The sprint starting grid is populated when sprint results arrive. Season data and caches are validated independently, so classifications can publish while archived timing is still pending. Recent timing is retried for 21 days, and the most recent Grand Prix remains eligible until the next one starts. A manual run can target an older round. [OpenF1 historical API](https://openf1.org/)
 
 Validated changes are limited to `backend/data/season_<year>.json` and the selected round's `backend/data/positions_cache/<year>_<round>_{race,sprint}.json`. An incomplete response cannot replace published classifications, qualifying times, standings entries or timing coverage. The workflow compares JSON content and pushes only if it has a staged change. Runs are serialized, and a concurrent push to the default branch causes a safe non-fast-forward failure. Dispatch the workflow again to retry from the current branch tip.
 

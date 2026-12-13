@@ -809,12 +809,18 @@ button.active {
   animation: active-button-pulse 2.2s ease-in-out infinite;
 }
 
+a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+[tabindex="0"]:focus-visible,
 .position-selector summary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 input,
@@ -1501,6 +1507,20 @@ thead th {
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+.workspace-nav {
+  margin-block: 0.95rem 0.7rem;
+}
+
+.top-grid.workspace-session-table {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1281px) {
+  .top-grid.workspace-tables {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .telemetry-grid {

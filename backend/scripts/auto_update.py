@@ -332,12 +332,12 @@ def timing_available(race: dict, kind: str, timing: dict) -> bool:
 
     start = schedule(race)[kind]
     sessions = [
-        session for session in get_openf1_sessions(year, kind.title())
+        session for session in get_openf1_sessions(year, kind.title(), ingestion=True)
         if session.get("date_start") and abs(datetime.fromisoformat(session["date_start"]) - start) < timedelta(hours=12)
     ]
     if len(sessions) != 1:
         return False
-    rows = fetch_openf1("laps", session_key=sessions[0]["session_key"], lap_number=last)
+    rows = fetch_openf1("laps", session_key=sessions[0]["session_key"], lap_number=last, ingestion=True)
     return any(row.get("lap_number") == last and row.get("lap_duration") for row in rows)
 
 

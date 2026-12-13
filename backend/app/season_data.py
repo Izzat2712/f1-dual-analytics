@@ -10,6 +10,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import urlopen
 
+from .core.rate_limit import RateLimit
+
+
 BASE = "https://api.jolpi.ca/ergast/f1"
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 POSITIONS_CACHE_VERSION = 15
@@ -17,7 +20,7 @@ SUPPORTED_SEASONS = sorted(
     set(range(2021, 2027))
     | {int(path.stem.removeprefix("season_")) for path in DATA_DIR.glob("season_[0-9][0-9][0-9][0-9].json")}
 )
-_LAST_FETCH_TS = 0.0
+JOLPICA_RATE_LIMIT = RateLimit(0.3, 500, 3600)
 
 PRESEASON_2026_DRIVER_STANDINGS = [
     {"driver": "Alexander Albon", "team": "Williams"},
@@ -136,22 +139,21 @@ POWER_UNIT_MAPS: dict[int, dict[str, str]] = {
 
 
 def fetch(path: str, **query: str | int) -> dict:
-    global _LAST_FETCH_TS
     qs = f"?{urlencode(query)}" if query else ""
     url = f"{BASE}/{path}{qs}"
     for attempt in range(5):
-        elapsed = time.monotonic() - _LAST_FETCH_TS
-        if elapsed < 0.3:
-            time.sleep(0.3 - elapsed)
-        _LAST_FETCH_TS = time.monotonic()
+        JOLPICA_RATE_LIMIT.acquire(time.monotonic() + 60)
         try:
             with urlopen(url, timeout=15) as response:
                 return json.load(response)
         except HTTPError as exc:
-            if exc.code not in {429, 500, 502, 503, 504} or attempt == 4:
+            if exc.code not in {429, 500, 502, 503, 504}:
                 raise
-            delay = retry_delay(exc.headers.get("Retry-After"), attempt)
-            if delay > 60:
+            header = exc.headers.get("Retry-After") if exc.headers else None
+            delay = retry_delay(header, attempt)
+            if exc.code == 429 or header:
+                JOLPICA_RATE_LIMIT.defer(delay)
+            if delay > 60 or attempt == 4:
                 raise
         except (URLError, TimeoutError, json.JSONDecodeError):
             if attempt == 4:
@@ -677,18 +679,28 @@ def build_season_dataset(season: int) -> dict:
     return data
 
 
+def _read_normalized_season(target: Path) -> tuple[dict, bool]:
+    data = json.loads(target.read_text(encoding="utf-8"))
+    changed = ensure_preseason_standings(data)
+    changed = ensure_power_unit_data(data) or changed
+    changed = align_driver_standings_teams(data) or changed
+    changed = ensure_standings_podiums(data) or changed
+    validate_dataset(data)
+    return data, changed
+
+
+def read_season_snapshot(season: int) -> dict:
+    data, _ = _read_normalized_season(season_file(season))
+    return data
+
+
 def load_or_build_season(season: int, force_refresh: bool = False) -> dict:
     if not 2021 <= season <= 9999:
         raise RuntimeError(f"Season {season} is outside the supported range.")
 
     target = season_file(season)
     if target.exists() and not force_refresh:
-        data = json.loads(target.read_text(encoding="utf-8"))
-        changed = ensure_preseason_standings(data)
-        changed = ensure_power_unit_data(data) or changed
-        changed = align_driver_standings_teams(data) or changed
-        changed = ensure_standings_podiums(data) or changed
-        validate_dataset(data)
+        data, changed = _read_normalized_season(target)
         if changed:
             target.write_text(json.dumps(data, indent=2), encoding="utf-8")
         return data

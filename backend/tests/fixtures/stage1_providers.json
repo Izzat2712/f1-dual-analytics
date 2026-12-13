@@ -1,0 +1,64 @@
+{
+  "_provenance": "Hand-authored test doubles for provider payloads. Dates, timings, tyre compounds and telemetry here are mock inputs only and are not a source of recorded F1 observations.",
+  "calendar": [
+    {
+      "round": "1", "raceName": "Australian Grand Prix", "date": "2025-03-16", "time": "04:00:00Z",
+      "Circuit": {"circuitName": "Albert Park Grand Prix Circuit", "Location": {"country": "Australia", "locality": "Melbourne"}},
+      "Qualifying": {"date": "2025-03-15", "time": "05:00:00Z"}
+    },
+    {
+      "round": "2", "raceName": "Chinese Grand Prix", "date": "2025-03-23", "time": "07:00:00Z",
+      "Circuit": {"circuitName": "Shanghai International Circuit", "Location": {"country": "China", "locality": "Shanghai"}},
+      "SprintQualifying": {"date": "2025-03-21", "time": "07:30:00Z"},
+      "Sprint": {"date": "2025-03-22", "time": "03:00:00Z"},
+      "Qualifying": {"date": "2025-03-22", "time": "07:00:00Z"}
+    }
+  ],
+  "jolpica": {
+    "2025/1/results.json": {"Results": [
+      {"laps": "57", "Driver": {"driverId": "norris", "givenName": "Lando", "familyName": "Norris"}, "Constructor": {"name": "McLaren"}},
+      {"laps": "57", "Driver": {"driverId": "max_verstappen", "givenName": "Max", "familyName": "Verstappen"}, "Constructor": {"name": "Red Bull"}}
+    ]},
+    "2025/1/laps.json": {"Laps": [
+      {"number": "1", "Timings": [
+        {"driverId": "norris", "position": "1", "time": "1:31.000"},
+        {"driverId": "max_verstappen", "position": "2", "time": "1:32.000"}
+      ]},
+      {"number": "2", "Timings": [
+        {"driverId": "norris", "position": "1", "time": "1:29.000"},
+        {"driverId": "max_verstappen", "position": "2", "time": "1:30.000"}
+      ]}
+    ]},
+    "2025/2/sprint.json": {"SprintResults": [
+      {"laps": "19", "Driver": {"driverId": "hamilton", "givenName": "Lewis", "familyName": "Hamilton"}},
+      {"laps": "19", "Driver": {"driverId": "piastri", "givenName": "Oscar", "familyName": "Piastri"}}
+    ]},
+    "2025/2/laps.json": {"Laps": [
+      {"number": "1", "Timings": [
+        {"driverId": "hamilton", "position": "2", "time": "1:45.000"},
+        {"driverId": "piastri", "position": "1", "time": "1:44.000"}
+      ]}
+    ]}
+  },
+  "openf1_sprint": {
+    "sessions": [{"session_key": 8001, "session_name": "Sprint", "year": 2025, "date_start": "2025-03-22T03:00:00+00:00", "country_name": "China"}],
+    "drivers": [
+      {"driver_number": 44, "full_name": "Lewis Hamilton", "name_acronym": "HAM", "team_name": "Ferrari"},
+      {"driver_number": 81, "full_name": "Oscar Piastri", "name_acronym": "PIA", "team_name": "McLaren"}
+    ],
+    "stints": [
+      {"driver_number": 44, "stint_number": 1, "compound": "MEDIUM", "lap_start": 1, "lap_end": 19},
+      {"driver_number": 81, "stint_number": 1, "compound": "MEDIUM", "lap_start": 1, "lap_end": 19}
+    ],
+    "laps": [
+      {"driver_number": 44, "lap_number": 1, "lap_duration": 99.0, "date_start": "2025-03-22T03:00:00+00:00"},
+      {"driver_number": 44, "lap_number": 2, "lap_duration": 95.0, "date_start": "2025-03-22T03:01:39+00:00", "duration_sector_1": 30.0, "duration_sector_2": 32.0, "duration_sector_3": 33.0},
+      {"driver_number": 81, "lap_number": 1, "lap_duration": 100.0, "date_start": "2025-03-22T03:00:00+00:00"},
+      {"driver_number": 81, "lap_number": 2, "lap_duration": 96.0, "date_start": "2025-03-22T03:01:40+00:00", "duration_sector_1": 31.0, "duration_sector_2": 32.0, "duration_sector_3": 33.0}
+    ],
+    "car_data": [
+      {"driver_number": 44, "date": "2025-03-22T03:01:40+00:00", "speed": 240, "n_gear": 6, "throttle": 95, "brake": 0, "rpm": 10500, "drs": 0},
+      {"driver_number": 44, "date": "2025-03-22T03:01:41+00:00", "speed": 250, "n_gear": 7, "throttle": 100, "brake": 0, "rpm": 11000, "drs": 12}
+    ]
+  }
+}
