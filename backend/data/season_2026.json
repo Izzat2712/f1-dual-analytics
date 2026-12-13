@@ -5,47 +5,47 @@
     {
       "position": 1,
       "driver": "Andrea Kimi Antonelli",
-      "points": 427.0,
+      "points": 442.0,
       "wins": 10,
       "team": "Mercedes",
-      "podiums": 17
+      "podiums": 18
     },
     {
       "position": 2,
       "driver": "Max Verstappen",
-      "points": 316.0,
-      "wins": 4,
+      "points": 341.0,
+      "wins": 5,
       "team": "Red Bull",
-      "podiums": 13
+      "podiums": 14
     },
     {
       "position": 3,
       "driver": "George Russell",
-      "points": 282.0,
+      "points": 294.0,
       "wins": 3,
       "team": "Mercedes",
       "podiums": 9
     },
     {
       "position": 4,
-      "driver": "Lewis Hamilton",
-      "points": 275.0,
-      "wins": 1,
-      "team": "Ferrari",
-      "podiums": 7
-    },
-    {
-      "position": 5,
       "driver": "Lando Norris",
-      "points": 274.0,
+      "points": 284.0,
       "wins": 3,
       "team": "McLaren",
       "podiums": 7
     },
     {
+      "position": 5,
+      "driver": "Lewis Hamilton",
+      "points": 283.0,
+      "wins": 1,
+      "team": "Ferrari",
+      "podiums": 7
+    },
+    {
       "position": 6,
       "driver": "Charles Leclerc",
-      "points": 256.0,
+      "points": 262.0,
       "wins": 1,
       "team": "Ferrari",
       "podiums": 6
@@ -53,15 +53,15 @@
     {
       "position": 7,
       "driver": "Oscar Piastri",
-      "points": 182.0,
+      "points": 200.0,
       "wins": 0,
       "team": "McLaren",
-      "podiums": 4
+      "podiums": 5
     },
     {
       "position": 8,
       "driver": "Isack Hadjar",
-      "points": 126.0,
+      "points": 130.0,
       "wins": 0,
       "team": "Red Bull",
       "podiums": 3
@@ -77,7 +77,7 @@
     {
       "position": 10,
       "driver": "Pierre Gasly",
-      "points": 52.0,
+      "points": 54.0,
       "wins": 0,
       "team": "Alpine F1 Team",
       "podiums": 0
@@ -101,7 +101,7 @@
     {
       "position": 13,
       "driver": "Oliver Bearman",
-      "points": 23.0,
+      "points": 24.0,
       "wins": 0,
       "team": "Haas F1 Team",
       "podiums": 0
@@ -207,30 +207,30 @@
     {
       "position": 1,
       "team": "Mercedes",
-      "points": 709.0,
+      "points": 736.0,
       "wins": 13,
-      "podiums": 26
+      "podiums": 27
     },
     {
       "position": 2,
       "team": "Ferrari",
-      "points": 531.0,
+      "points": 545.0,
       "wins": 2,
       "podiums": 13
     },
     {
       "position": 3,
       "team": "Red Bull",
-      "points": 456.0,
-      "wins": 4,
-      "podiums": 16
+      "points": 485.0,
+      "wins": 5,
+      "podiums": 17
     },
     {
       "position": 4,
       "team": "McLaren",
-      "points": 456.0,
+      "points": 484.0,
       "wins": 3,
-      "podiums": 11
+      "podiums": 12
     },
     {
       "position": 5,
@@ -242,14 +242,14 @@
     {
       "position": 6,
       "team": "Alpine F1 Team",
-      "points": 87.0,
+      "points": 89.0,
       "wins": 0,
       "podiums": 0
     },
     {
       "position": 7,
       "team": "Haas F1 Team",
-      "points": 31.0,
+      "points": 32.0,
       "wins": 0,
       "podiums": 0
     },
@@ -286,8 +286,8 @@
     "Andrea Kimi Antonelli",
     "Max Verstappen",
     "George Russell",
-    "Lewis Hamilton",
     "Lando Norris",
+    "Lewis Hamilton",
     "Charles Leclerc",
     "Oscar Piastri",
     "Isack Hadjar",
@@ -315,8 +315,8 @@
       "Andrea Kimi Antonelli": 18.0,
       "Max Verstappen": 8.0,
       "George Russell": 25.0,
-      "Lewis Hamilton": 12.0,
       "Lando Norris": 10.0,
+      "Lewis Hamilton": 12.0,
       "Charles Leclerc": 15.0,
       "Oscar Piastri": 0.0,
       "Isack Hadjar": 0.0,
@@ -343,8 +343,8 @@
       "Andrea Kimi Antonelli": 47.0,
       "Max Verstappen": 8.0,
       "George Russell": 51.0,
-      "Lewis Hamilton": 33.0,
       "Lando Norris": 15.0,
+      "Lewis Hamilton": 33.0,
       "Charles Leclerc": 34.0,
       "Oscar Piastri": 3.0,
       "Isack Hadjar": 4.0,
@@ -371,8 +371,8 @@
       "Andrea Kimi Antonelli": 72.0,
       "Max Verstappen": 12.0,
       "George Russell": 63.0,
-      "Lewis Hamilton": 41.0,
       "Lando Norris": 25.0,
+      "Lewis Hamilton": 41.0,
       "Charles Leclerc": 49.0,
       "Oscar Piastri": 21.0,
       "Isack Hadjar": 4.0,
@@ -399,8 +399,8 @@
       "Andrea Kimi Antonelli": 100.0,
       "Max Verstappen": 26.0,
       "George Russell": 80.0,
-      "Lewis Hamilton": 51.0,
       "Lando Norris": 51.0,
+      "Lewis Hamilton": 51.0,
       "Charles Leclerc": 59.0,
       "Oscar Piastri": 43.0,
       "Isack Hadjar": 4.0,
@@ -427,8 +427,8 @@
       "Andrea Kimi Antonelli": 131.0,
       "Max Verstappen": 43.0,
       "George Russell": 88.0,
-      "Lewis Hamilton": 72.0,
       "Lando Norris": 58.0,
+      "Lewis Hamilton": 72.0,
       "Charles Leclerc": 75.0,
       "Oscar Piastri": 48.0,
       "Isack Hadjar": 14.0,
@@ -455,8 +455,8 @@
       "Andrea Kimi Antonelli": 156.0,
       "Max Verstappen": 43.0,
       "George Russell": 88.0,
-      "Lewis Hamilton": 90.0,
       "Lando Norris": 58.0,
+      "Lewis Hamilton": 90.0,
       "Charles Leclerc": 75.0,
       "Oscar Piastri": 60.0,
       "Isack Hadjar": 29.0,
@@ -483,8 +483,8 @@
       "Andrea Kimi Antonelli": 156.0,
       "Max Verstappen": 55.0,
       "George Russell": 106.0,
-      "Lewis Hamilton": 115.0,
       "Lando Norris": 73.0,
+      "Lewis Hamilton": 115.0,
       "Charles Leclerc": 75.0,
       "Oscar Piastri": 70.0,
       "Isack Hadjar": 37.0,
@@ -511,8 +511,8 @@
       "Andrea Kimi Antonelli": 171.0,
       "Max Verstappen": 73.0,
       "George Russell": 131.0,
-      "Lewis Hamilton": 125.0,
       "Lando Norris": 79.0,
+      "Lewis Hamilton": 125.0,
       "Charles Leclerc": 79.0,
       "Oscar Piastri": 82.0,
       "Isack Hadjar": 45.0,
@@ -539,8 +539,8 @@
       "Andrea Kimi Antonelli": 179.0,
       "Max Verstappen": 76.0,
       "George Russell": 154.0,
-      "Lewis Hamilton": 147.0,
       "Lando Norris": 97.0,
+      "Lewis Hamilton": 147.0,
       "Charles Leclerc": 108.0,
       "Oscar Piastri": 84.0,
       "Isack Hadjar": 55.0,
@@ -567,8 +567,8 @@
       "Andrea Kimi Antonelli": 204.0,
       "Max Verstappen": 91.0,
       "George Russell": 154.0,
-      "Lewis Hamilton": 159.0,
       "Lando Norris": 103.0,
+      "Lewis Hamilton": 159.0,
       "Charles Leclerc": 126.0,
       "Oscar Piastri": 94.0,
       "Isack Hadjar": 63.0,
@@ -595,8 +595,8 @@
       "Andrea Kimi Antonelli": 219.0,
       "Max Verstappen": 109.0,
       "George Russell": 160.0,
-      "Lewis Hamilton": 169.0,
       "Lando Norris": 128.0,
+      "Lewis Hamilton": 169.0,
       "Charles Leclerc": 138.0,
       "Oscar Piastri": 94.0,
       "Isack Hadjar": 71.0,
@@ -623,8 +623,8 @@
       "Andrea Kimi Antonelli": 242.0,
       "Max Verstappen": 112.0,
       "George Russell": 183.0,
-      "Lewis Hamilton": 183.0,
       "Lando Norris": 159.0,
+      "Lewis Hamilton": 183.0,
       "Charles Leclerc": 155.0,
       "Oscar Piastri": 106.0,
       "Isack Hadjar": 71.0,
@@ -651,8 +651,8 @@
       "Andrea Kimi Antonelli": 267.0,
       "Max Verstappen": 127.0,
       "George Russell": 201.0,
-      "Lewis Hamilton": 191.0,
       "Lando Norris": 171.0,
+      "Lewis Hamilton": 191.0,
       "Charles Leclerc": 155.0,
       "Oscar Piastri": 116.0,
       "Isack Hadjar": 71.0,
@@ -679,8 +679,8 @@
       "Andrea Kimi Antonelli": 292.0,
       "Max Verstappen": 145.0,
       "George Russell": 211.0,
-      "Lewis Hamilton": 191.0,
       "Lando Norris": 186.0,
+      "Lewis Hamilton": 191.0,
       "Charles Leclerc": 167.0,
       "Oscar Piastri": 120.0,
       "Isack Hadjar": 71.0,
@@ -707,8 +707,8 @@
       "Andrea Kimi Antonelli": 302.0,
       "Max Verstappen": 163.0,
       "George Russell": 236.0,
-      "Lewis Hamilton": 199.0,
       "Lando Norris": 186.0,
+      "Lewis Hamilton": 199.0,
       "Charles Leclerc": 179.0,
       "Oscar Piastri": 120.0,
       "Isack Hadjar": 86.0,
@@ -735,8 +735,8 @@
       "Andrea Kimi Antonelli": 320.0,
       "Max Verstappen": 188.0,
       "George Russell": 236.0,
-      "Lewis Hamilton": 214.0,
       "Lando Norris": 188.0,
+      "Lewis Hamilton": 214.0,
       "Charles Leclerc": 191.0,
       "Oscar Piastri": 128.0,
       "Isack Hadjar": 96.0,
@@ -763,8 +763,8 @@
       "Andrea Kimi Antonelli": 340.0,
       "Max Verstappen": 221.0,
       "George Russell": 238.0,
-      "Lewis Hamilton": 229.0,
       "Lando Norris": 201.0,
+      "Lewis Hamilton": 229.0,
       "Charles Leclerc": 215.0,
       "Oscar Piastri": 138.0,
       "Isack Hadjar": 97.0,
@@ -791,8 +791,8 @@
       "Andrea Kimi Antonelli": 365.0,
       "Max Verstappen": 236.0,
       "George Russell": 242.0,
-      "Lewis Hamilton": 241.0,
       "Lando Norris": 211.0,
+      "Lewis Hamilton": 241.0,
       "Charles Leclerc": 233.0,
       "Oscar Piastri": 144.0,
       "Isack Hadjar": 105.0,
@@ -819,8 +819,8 @@
       "Andrea Kimi Antonelli": 380.0,
       "Max Verstappen": 261.0,
       "George Russell": 250.0,
-      "Lewis Hamilton": 259.0,
       "Lando Norris": 221.0,
+      "Lewis Hamilton": 259.0,
       "Charles Leclerc": 245.0,
       "Oscar Piastri": 144.0,
       "Isack Hadjar": 107.0,
@@ -847,8 +847,8 @@
       "Andrea Kimi Antonelli": 390.0,
       "Max Verstappen": 279.0,
       "George Russell": 262.0,
-      "Lewis Hamilton": 261.0,
       "Lando Norris": 246.0,
+      "Lewis Hamilton": 261.0,
       "Charles Leclerc": 249.0,
       "Oscar Piastri": 152.0,
       "Isack Hadjar": 122.0,
@@ -875,8 +875,8 @@
       "Andrea Kimi Antonelli": 402.0,
       "Max Verstappen": 304.0,
       "George Russell": 264.0,
-      "Lewis Hamilton": 267.0,
       "Lando Norris": 264.0,
+      "Lewis Hamilton": 267.0,
       "Charles Leclerc": 250.0,
       "Oscar Piastri": 167.0,
       "Isack Hadjar": 122.0,
@@ -903,8 +903,8 @@
       "Andrea Kimi Antonelli": 427.0,
       "Max Verstappen": 316.0,
       "George Russell": 282.0,
-      "Lewis Hamilton": 275.0,
       "Lando Norris": 274.0,
+      "Lewis Hamilton": 275.0,
       "Charles Leclerc": 256.0,
       "Oscar Piastri": 182.0,
       "Isack Hadjar": 126.0,
@@ -928,19 +928,19 @@
     },
     {
       "round": 23,
-      "Andrea Kimi Antonelli": 427.0,
-      "Max Verstappen": 316.0,
-      "George Russell": 282.0,
-      "Lewis Hamilton": 275.0,
-      "Lando Norris": 274.0,
-      "Charles Leclerc": 256.0,
-      "Oscar Piastri": 182.0,
-      "Isack Hadjar": 126.0,
+      "Andrea Kimi Antonelli": 442.0,
+      "Max Verstappen": 341.0,
+      "George Russell": 294.0,
+      "Lando Norris": 284.0,
+      "Lewis Hamilton": 283.0,
+      "Charles Leclerc": 262.0,
+      "Oscar Piastri": 200.0,
+      "Isack Hadjar": 130.0,
       "Liam Lawson": 91.0,
-      "Pierre Gasly": 52.0,
+      "Pierre Gasly": 54.0,
       "Arvid Lindblad": 38.0,
       "Franco Colapinto": 35.0,
-      "Oliver Bearman": 23.0,
+      "Oliver Bearman": 24.0,
       "Gabriel Bortoleto": 15.0,
       "Nico H\u00fclkenberg": 14.0,
       "Carlos Sainz": 11.0,
@@ -1279,13 +1279,13 @@
     },
     {
       "round": 23,
-      "Mercedes": 709.0,
-      "Ferrari": 531.0,
-      "Red Bull": 456.0,
-      "McLaren": 456.0,
+      "Mercedes": 736.0,
+      "Ferrari": 545.0,
+      "Red Bull": 485.0,
+      "McLaren": 484.0,
       "RB F1 Team": 116.0,
-      "Alpine F1 Team": 87.0,
-      "Haas F1 Team": 31.0,
+      "Alpine F1 Team": 89.0,
+      "Haas F1 Team": 32.0,
       "Audi": 29.0,
       "Williams": 16.0,
       "Aston Martin": 7.0,
@@ -1607,12 +1607,12 @@
       "date": "2026-12-06",
       "circuit": "Yas Marina Circuit",
       "country": "UAE",
-      "winner": null,
-      "winner_team": null,
-      "pole": null,
-      "pole_time": null,
-      "fastest_lap_driver": null,
-      "fastest_lap_time": null,
+      "winner": "Max Verstappen",
+      "winner_team": "Red Bull",
+      "pole": "Isack Hadjar",
+      "pole_time": "1:23.956",
+      "fastest_lap_driver": "Max Verstappen",
+      "fastest_lap_time": "1:27.335",
       "had_sprint": false
     }
   ],
@@ -12576,10 +12576,386 @@
         "country": "UAE",
         "locality": "Abu Dhabi"
       },
-      "results": [],
+      "results": [
+        {
+          "position": 1,
+          "driver": "Max Verstappen",
+          "team": "Red Bull",
+          "time": "1:27:36.635",
+          "points": 25.0,
+          "grid": 4,
+          "status": "Finished"
+        },
+        {
+          "position": 2,
+          "driver": "Oscar Piastri",
+          "team": "McLaren",
+          "time": "+1.672",
+          "points": 18.0,
+          "grid": 5,
+          "status": "Finished"
+        },
+        {
+          "position": 3,
+          "driver": "Andrea Kimi Antonelli",
+          "team": "Mercedes",
+          "time": "+2.315",
+          "points": 15.0,
+          "grid": 2,
+          "status": "Finished"
+        },
+        {
+          "position": 4,
+          "driver": "George Russell",
+          "team": "Mercedes",
+          "time": "+9.533",
+          "points": 12.0,
+          "grid": 3,
+          "status": "Finished"
+        },
+        {
+          "position": 5,
+          "driver": "Lando Norris",
+          "team": "McLaren",
+          "time": "+13.790",
+          "points": 10.0,
+          "grid": 7,
+          "status": "Finished"
+        },
+        {
+          "position": 6,
+          "driver": "Lewis Hamilton",
+          "team": "Ferrari",
+          "time": "+15.802",
+          "points": 8.0,
+          "grid": 6,
+          "status": "Finished"
+        },
+        {
+          "position": 7,
+          "driver": "Charles Leclerc",
+          "team": "Ferrari",
+          "time": "+17.050",
+          "points": 6.0,
+          "grid": 8,
+          "status": "Finished"
+        },
+        {
+          "position": 8,
+          "driver": "Isack Hadjar",
+          "team": "Red Bull",
+          "time": "+23.772",
+          "points": 4.0,
+          "grid": 1,
+          "status": "Finished"
+        },
+        {
+          "position": 9,
+          "driver": "Pierre Gasly",
+          "team": "Alpine F1 Team",
+          "time": "+1:14.443",
+          "points": 2.0,
+          "grid": 11,
+          "status": "Finished"
+        },
+        {
+          "position": 10,
+          "driver": "Oliver Bearman",
+          "team": "Haas F1 Team",
+          "time": "+1:23.174",
+          "points": 1.0,
+          "grid": 14,
+          "status": "Finished"
+        },
+        {
+          "position": 11,
+          "driver": "Franco Colapinto",
+          "team": "Alpine F1 Team",
+          "time": "+1:25.366",
+          "points": 0.0,
+          "grid": 13,
+          "status": "Finished"
+        },
+        {
+          "position": 12,
+          "driver": "Nico H\u00fclkenberg",
+          "team": "Audi",
+          "time": "+1:26.310",
+          "points": 0.0,
+          "grid": 12,
+          "status": "Finished"
+        },
+        {
+          "position": 13,
+          "driver": "Liam Lawson",
+          "team": "RB F1 Team",
+          "time": "+1:26.852",
+          "points": 0.0,
+          "grid": 10,
+          "status": "Finished"
+        },
+        {
+          "position": 14,
+          "driver": "Carlos Sainz",
+          "team": "Williams",
+          "time": "+25.512",
+          "points": 0.0,
+          "grid": 15,
+          "status": "Lapped"
+        },
+        {
+          "position": 15,
+          "driver": "Rafael Camara",
+          "team": "Haas F1 Team",
+          "time": "+27.573",
+          "points": 0.0,
+          "grid": 18,
+          "status": "Lapped"
+        },
+        {
+          "position": 16,
+          "driver": "Fernando Alonso",
+          "team": "Aston Martin",
+          "time": "+28.556",
+          "points": 0.0,
+          "grid": 19,
+          "status": "Lapped"
+        },
+        {
+          "position": 17,
+          "driver": "Alexander Albon",
+          "team": "Williams",
+          "time": "+29.295",
+          "points": 0.0,
+          "grid": 17,
+          "status": "Lapped"
+        },
+        {
+          "position": 18,
+          "driver": "Lance Stroll",
+          "team": "Aston Martin",
+          "time": "+47.508",
+          "points": 0.0,
+          "grid": 20,
+          "status": "Lapped"
+        },
+        {
+          "position": 19,
+          "driver": "Sergio P\u00e9rez",
+          "team": "Cadillac",
+          "time": "+11.733",
+          "points": 0.0,
+          "grid": 22,
+          "status": "Lapped"
+        },
+        {
+          "position": 20,
+          "driver": "Gabriel Bortoleto",
+          "team": "Audi",
+          "time": "DNF",
+          "points": 0.0,
+          "grid": 16,
+          "status": "Retired"
+        },
+        {
+          "position": 21,
+          "driver": "Valtteri Bottas",
+          "team": "Cadillac",
+          "time": "DNF",
+          "points": 0.0,
+          "grid": 21,
+          "status": "Retired"
+        },
+        {
+          "position": 22,
+          "driver": "Arvid Lindblad",
+          "team": "RB F1 Team",
+          "time": "DNF",
+          "points": 0.0,
+          "grid": 9,
+          "status": "Retired"
+        }
+      ],
       "sprint_qualifying": [],
       "sprint": [],
-      "qualifying": [],
+      "qualifying": [
+        {
+          "position": 1,
+          "driver": "Isack Hadjar",
+          "team": "Red Bull",
+          "q1": "1:24.544",
+          "q2": "1:24.110",
+          "q3": "1:23.956"
+        },
+        {
+          "position": 2,
+          "driver": "Andrea Kimi Antonelli",
+          "team": "Mercedes",
+          "q1": "1:25.142",
+          "q2": "1:24.692",
+          "q3": "1:24.073"
+        },
+        {
+          "position": 3,
+          "driver": "George Russell",
+          "team": "Mercedes",
+          "q1": "1:24.965",
+          "q2": "1:24.495",
+          "q3": "1:24.160"
+        },
+        {
+          "position": 4,
+          "driver": "Max Verstappen",
+          "team": "Red Bull",
+          "q1": "1:24.635",
+          "q2": "1:24.171",
+          "q3": "1:24.164"
+        },
+        {
+          "position": 5,
+          "driver": "Oscar Piastri",
+          "team": "McLaren",
+          "q1": "1:25.028",
+          "q2": "1:24.360",
+          "q3": "1:24.222"
+        },
+        {
+          "position": 6,
+          "driver": "Lewis Hamilton",
+          "team": "Ferrari",
+          "q1": "1:25.000",
+          "q2": "1:24.578",
+          "q3": "1:24.225"
+        },
+        {
+          "position": 7,
+          "driver": "Lando Norris",
+          "team": "McLaren",
+          "q1": "1:25.303",
+          "q2": "1:24.534",
+          "q3": "1:24.309"
+        },
+        {
+          "position": 8,
+          "driver": "Charles Leclerc",
+          "team": "Ferrari",
+          "q1": "1:24.980",
+          "q2": "1:24.648",
+          "q3": "1:24.390"
+        },
+        {
+          "position": 9,
+          "driver": "Arvid Lindblad",
+          "team": "RB F1 Team",
+          "q1": "1:25.171",
+          "q2": "1:24.713",
+          "q3": "1:24.966"
+        },
+        {
+          "position": 10,
+          "driver": "Liam Lawson",
+          "team": "RB F1 Team",
+          "q1": "1:25.375",
+          "q2": "1:25.053",
+          "q3": "1:25.219"
+        },
+        {
+          "position": 11,
+          "driver": "Pierre Gasly",
+          "team": "Alpine F1 Team",
+          "q1": "1:25.503",
+          "q2": "1:25.169",
+          "q3": null
+        },
+        {
+          "position": 12,
+          "driver": "Nico H\u00fclkenberg",
+          "team": "Audi",
+          "q1": "1:25.414",
+          "q2": "1:25.210",
+          "q3": null
+        },
+        {
+          "position": 13,
+          "driver": "Franco Colapinto",
+          "team": "Alpine F1 Team",
+          "q1": "1:25.738",
+          "q2": "1:25.320",
+          "q3": null
+        },
+        {
+          "position": 14,
+          "driver": "Oliver Bearman",
+          "team": "Haas F1 Team",
+          "q1": "1:25.602",
+          "q2": "1:25.548",
+          "q3": null
+        },
+        {
+          "position": 15,
+          "driver": "Carlos Sainz",
+          "team": "Williams",
+          "q1": "1:26.051",
+          "q2": "1:25.801",
+          "q3": null
+        },
+        {
+          "position": 16,
+          "driver": "Gabriel Bortoleto",
+          "team": "Audi",
+          "q1": "1:25.476",
+          "q2": "",
+          "q3": null
+        },
+        {
+          "position": 17,
+          "driver": "Alexander Albon",
+          "team": "Williams",
+          "q1": "1:26.102",
+          "q2": null,
+          "q3": null
+        },
+        {
+          "position": 18,
+          "driver": "Rafael Camara",
+          "team": "Haas F1 Team",
+          "q1": "1:26.458",
+          "q2": null,
+          "q3": null
+        },
+        {
+          "position": 19,
+          "driver": "Fernando Alonso",
+          "team": "Aston Martin",
+          "q1": "1:26.513",
+          "q2": null,
+          "q3": null
+        },
+        {
+          "position": 20,
+          "driver": "Lance Stroll",
+          "team": "Aston Martin",
+          "q1": "1:26.810",
+          "q2": null,
+          "q3": null
+        },
+        {
+          "position": 21,
+          "driver": "Valtteri Bottas",
+          "team": "Cadillac",
+          "q1": "1:26.851",
+          "q2": null,
+          "q3": null
+        },
+        {
+          "position": 22,
+          "driver": "Sergio P\u00e9rez",
+          "team": "Cadillac",
+          "q1": "1:26.994",
+          "q2": null,
+          "q3": null
+        }
+      ],
       "practice": {
         "fp1_best": "Data unavailable from Ergast endpoint",
         "fp2_best": "Data unavailable from Ergast endpoint",
@@ -12591,12 +12967,12 @@
         "date": "2026-12-06",
         "circuit": "Yas Marina Circuit",
         "country": "UAE",
-        "winner": null,
-        "winner_team": null,
-        "pole": null,
-        "pole_time": null,
-        "fastest_lap_driver": null,
-        "fastest_lap_time": null,
+        "winner": "Max Verstappen",
+        "winner_team": "Red Bull",
+        "pole": "Isack Hadjar",
+        "pole_time": "1:23.956",
+        "fastest_lap_driver": "Max Verstappen",
+        "fastest_lap_time": "1:27.335",
         "had_sprint": false
       }
     }
@@ -12833,9 +13209,9 @@
     },
     {
       "round": 23,
-      "Mercedes": 1268.0,
-      "Ferrari": 562.0,
-      "Red Bull Ford": 572.0,
+      "Mercedes": 1325.0,
+      "Ferrari": 577.0,
+      "Red Bull Ford": 601.0,
       "Audi": 29.0,
       "Honda": 7.0
     }
@@ -12844,7 +13220,7 @@
     {
       "position": 1,
       "power_unit": "Mercedes",
-      "points": 1268.0,
+      "points": 1325.0,
       "teams": [
         "Mercedes",
         "McLaren",
@@ -12855,7 +13231,7 @@
     {
       "position": 2,
       "power_unit": "Red Bull Ford",
-      "points": 572.0,
+      "points": 601.0,
       "teams": [
         "Red Bull",
         "RB F1 Team"
@@ -12864,7 +13240,7 @@
     {
       "position": 3,
       "power_unit": "Ferrari",
-      "points": 562.0,
+      "points": 577.0,
       "teams": [
         "Ferrari",
         "Haas F1 Team",
