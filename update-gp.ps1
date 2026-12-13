@@ -89,14 +89,13 @@ try {
 @'
 import os
 
-from app.main import build_round_positions
 from app.season_data import load_or_build_season, validate_dataset
 
 season = int(os.environ["UPDATE_GP_SEASON"])
 round_no = int(os.environ["UPDATE_GP_ROUND"])
 sessions = [
     item.strip().lower()
-    for item in os.environ["UPDATE_GP_SESSIONS"].split(",")
+    for item in os.environ.get("UPDATE_GP_SESSIONS", "").split(",")
     if item.strip()
 ]
 
@@ -117,12 +116,15 @@ print(f"Pole: {summary.get('pole') or 'not available yet'}")
 print(f"Race results: {len(round_payload.get('results') or [])}")
 print(f"Qualifying rows: {len(round_payload.get('qualifying') or [])}")
 
-for session in sessions:
-    payload = build_round_positions(season, round_no, session)
-    print(
-        f"{session} positions: source={payload.get('source')}, "
-        f"laps={len(payload.get('laps') or [])}"
-    )
+if sessions:
+    from app.main import build_round_positions
+
+    for session in sessions:
+        payload = build_round_positions(season, round_no, session)
+        print(
+            f"{session} positions: source={payload.get('source')}, "
+            f"laps={len(payload.get('laps') or [])}"
+        )
 '@ | & $venvPython -
 
     if ($LASTEXITCODE -ne 0) {
@@ -147,7 +149,7 @@ season = int(os.environ["UPDATE_GP_SEASON"])
 round_no = int(os.environ["UPDATE_GP_ROUND"])
 sessions = [
     item.strip().lower()
-    for item in os.environ["UPDATE_GP_SESSIONS"].split(",")
+    for item in os.environ.get("UPDATE_GP_SESSIONS", "").split(",")
     if item.strip()
 ]
 

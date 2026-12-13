@@ -75,6 +75,8 @@ Validated changes are limited to `backend/data/season_<year>.json` and the selec
 
 ### Enable on GitHub
 
+The calendar and results check runs using Python 3.11's standard library. The runner installs `backend/requirements.txt` once before manual regression tests or before a scheduled run prepares an available update. Scheduled checks with no update skip that install. Dry runs leave checkout credentials unpersisted and skip staging, pushes, and deploy hooks.
+
 1. After review, merge the workflow and its supporting files into the default branch, currently `main`. Track the root `update-gp.ps1` so Actions can run it. The initial merge can trigger the normal Render and Vercel Git deployments.
 2. In **Settings → Actions → General**, allow GitHub Actions and the official `actions/checkout` and `actions/setup-python` actions. The publishing job requests `contents: write` on the built-in `GITHUB_TOKEN`. Repository and organization policy must permit that grant. No personal access token is required. Direct bot pushes must be permitted on the default branch. If a branch rule requires PRs, checks or signed commits that block the bot, leave scheduling disabled until your repository's rules allow this publishing path.
 3. Configure Render and optionally Vercel as described below. In **Actions → Auto-update F1 data → Run workflow**, select `main`, leave **dry_run** checked, and use `season=2026`, `round=5` to test a historical sprint weekend. A run with up-to-date data will report no changes. Both inputs are optional. A round alone uses the current season, and leaving the round blank selects an active weekend or the latest race.

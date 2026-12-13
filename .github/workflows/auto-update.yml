@@ -55,10 +55,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - name: Test automation
-        if: github.event_name == 'workflow_dispatch'
-        run: python -m unittest discover -s backend/tests -v
       - name: Detect available updates
+        # The planner uses only the Python standard library.
         id: plan
         timeout-minutes: 6
         env:
@@ -73,12 +71,13 @@ jobs:
             if [[ "$CRON" == '13 0,6,12,18 * * *' ]]; then cadence=slow; fi
           fi
           python backend/scripts/auto_update.py plan --cadence "$cadence" --plan-file "$RUNNER_TEMP/f1-update-plan.json"
-      - name: Set up updater dependencies
-        if: steps.plan.outputs.ready == 'true'
+      - name: Install backend dependencies
+        if: github.event_name == 'workflow_dispatch' || steps.plan.outputs.ready == 'true'
         timeout-minutes: 5
-        run: |
-          pwsh -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()'
-          python -m pip install --disable-pip-version-check -r backend/requirements.txt
+        run: python -m pip install --disable-pip-version-check -r backend/requirements.txt
+      - name: Test automation
+        if: github.event_name == 'workflow_dispatch'
+        run: python -m unittest discover -s backend/tests -v
       - name: Run updater and validate generated data
         if: steps.plan.outputs.ready == 'true'
         timeout-minutes: 15
@@ -87,6 +86,7 @@ jobs:
           OPENF1_USERNAME: ${{ secrets.OPENF1_USERNAME }}
           OPENF1_PASSWORD: ${{ secrets.OPENF1_PASSWORD }}
         run: |
+          pwsh -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()'
           args=(prepare --plan-file "$RUNNER_TEMP/f1-update-plan.json")
           if [[ "$DRY_RUN" != true ]]; then args+=(--stage); fi
           python backend/scripts/auto_update.py "${args[@]}"
@@ -105,7 +105,7 @@ jobs:
           echo "published=true" >> "$GITHUB_OUTPUT"
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Request Render deployment when configured
-        if: steps.push.outputs.published == 'true'
+        if: env.DRY_RUN != 'true' && steps.push.outputs.published == 'true'
         timeout-minutes: 2
         env:
           DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
@@ -118,7 +118,7 @@ jobs:
             exit 1
           fi
       - name: Request Vercel deployment when configured
-        if: ${{ !cancelled() && steps.push.outputs.published == 'true' }}
+        if: ${{ !cancelled() && env.DRY_RUN != 'true' && steps.push.outputs.published == 'true' }}
         timeout-minutes: 2
         env:
           DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}

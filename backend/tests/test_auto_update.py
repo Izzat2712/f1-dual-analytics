@@ -76,6 +76,15 @@ def write_json(path, data):
 
 
 class CalendarTests(unittest.TestCase):
+    def test_planner_import_does_not_load_fastapi_or_require_site_packages(self):
+        subprocess.run(
+            [sys.executable, "-I", "-S", "-c",
+             "import sys; sys.path.insert(0, sys.argv[1]); import auto_update; "
+             "assert 'app.main' not in sys.modules",
+             str(Path(auto.__file__).resolve().parent)],
+            check=True,
+        )
+
     def test_year_rollover_and_override(self):
         self.assertEqual(auto.season_years(utc(12, 17), None), [2032])
         january = datetime(2033, 1, 2, tzinfo=timezone.utc)
