@@ -112,3 +112,9 @@ def parse_warm_position_seasons(raw: str | None = None) -> list[int]:
     if raw is None:
         raw = os.getenv("WARM_POSITION_SEASONS", os.getenv("WARM_SEASONS", str(max(SUPPORTED_SEASONS))))
     return parse_warm_seasons(raw)
+
+
+def historical_dataset_root() -> str | None:
+    if os.getenv("HISTORICAL_DATASETS_ENABLED", "0").strip().lower() in {"1", "true", "yes"}:
+        return os.getenv("HISTORICAL_DATASET_ROOT", "").strip() or None
+    return None

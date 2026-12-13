@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queries } from "../../shared/queries.js";
 import { driverCode, formatMetricSeconds } from "../../shared/formatting.js";
 import { formatObservation } from "../../shared/observations.js";
+import { sourceLabel, tyreStintDetails } from "../../shared/attribution.js";
 
 const TYRE_COMPOUND_COLORS = {
   SOFT: "#ef4444",
@@ -35,7 +36,9 @@ export default function TyreStrategy({ active, roundNo, season, session: tyreStr
   if (!active) return null;
 
   const totalLaps = Math.max(1, Number(tyreStrategyData?.total_laps || 0));
-  const selected = selectedTyreStint?.stint || null;
+  const selectedDriver = tyreStrategyData?.drivers?.find(row => row.driver === selectedTyreStint?.driver);
+  const selected = selectedDriver?.stints?.find(stint => stint.start_lap === selectedTyreStint?.stint.start_lap);
+  const details = selected && tyreStintDetails(selected);
   const hasSolidTyreStrategyData = tyreStrategyData?.source !== "unavailable"
     && tyreStrategyData?.drivers?.some((driver) => driver.stints?.length);
 
@@ -108,7 +111,11 @@ export default function TyreStrategy({ active, roundNo, season, session: tyreStr
           <div className="small">Stint data is unavailable for this session.</div>
         ) : null}
 
-        {hasSolidTyreStrategyData ? <p className="small">{tyreStrategyData?.notes?.compound || ""}</p> : null}
+        {hasSolidTyreStrategyData ? (
+          <p className="small">{tyreStrategyData.historical_revision
+            ? `Stint observations from ${sourceLabel(tyreStrategyData.source)}. UNKNOWN marks gaps in compound coverage.`
+            : tyreStrategyData.notes?.compound || `Stint observations from ${sourceLabel(tyreStrategyData.source)}.`}</p>
+        ) : null}
       </div>
 
       {selected && hasSolidTyreStrategyData ? (
@@ -126,10 +133,18 @@ export default function TyreStrategy({ active, roundNo, season, session: tyreStr
             </button>
             <h3 id="stint-detail-title">Selected Stint Detail</h3>
             <div className="tyre-stint-detail">
-              <p className="small"><strong>Driver:</strong> P{selectedTyreStint.position} {selectedTyreStint.driver}</p>
-              <p className="small"><strong>Team:</strong> {selectedTyreStint.team || "-"}</p>
-              <p className="small"><strong>Tyre compound:</strong> {selected.compound}</p>
-              <p className="small"><strong>Stint range:</strong> L{selected.start_lap} to L{selected.end_lap}</p>
+              <p className="small"><strong>Driver:</strong> P{selectedDriver.position} {selectedDriver.driver}</p>
+              <p className="small"><strong>Team:</strong> {selectedDriver.team || "-"}</p>
+              <p className="small"><strong>Tyre compound:</strong> {details.compound}{details.compoundSource && ` (${details.compoundSource})`}</p>
+              <p className="small"><strong>Stint range:</strong> L{selected.start_lap} to L{selected.end_lap}{details.boundary && ` · ${details.boundary}`}</p>
+              {details.age && <p className="small"><strong>Tyre age:</strong> {details.age}</p>}
+              {details.freshness && <p className="small"><strong>Tyre freshness:</strong> {details.freshness}</p>}
+              {!!selectedDriver.pit_in_laps?.length && (
+                <p className="small"><strong>Pit entry laps:</strong> {selectedDriver.pit_in_laps.join(", ")}</p>
+              )}
+              {!!selectedDriver.pit_out_laps?.length && (
+                <p className="small"><strong>Pit exit laps:</strong> {selectedDriver.pit_out_laps.join(", ")}</p>
+              )}
               <p className="small"><strong>Stint length:</strong> {selected.laps_count} laps</p>
               <p className="small"><strong>Fastest lap:</strong> {selected.fastest_lap || "-"}</p>
               <p className="small"><strong>Slowest lap:</strong> {selected.slowest_lap || "-"}</p>

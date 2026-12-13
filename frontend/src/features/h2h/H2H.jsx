@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queries } from "../../shared/queries.js";
 import { validatePair } from "../../app/selection.js";
 import { observation, formatObservation } from "../../shared/observations.js";
+import { sectorAvailability, sourceLabel } from "../../shared/attribution.js";
 import { colorForTeam } from "../../shared/chartColors.js";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import InfoHint from "../../shared/InfoHint.jsx";
@@ -103,7 +104,6 @@ export default function H2H({ active, roundNo, season, race, session: h2hSession
   const h2hLapsB = h2hData?.track_dominance?.driver_b?.laps || [];
   const h2hPaceA = h2hData?.lap_times?.pace?.driver_a || null;
   const h2hPaceB = h2hData?.lap_times?.pace?.driver_b || null;
-  const sectorsAvailable = Boolean(h2hData?.track_dominance?.sectors_available);
 
   const h2hColorA = colorForTeam(h2hDriverInfoA?.team, "#e11d48", season);
   const h2hColorB = colorForTeam(h2hDriverInfoB?.team, "#2563eb", season);
@@ -196,6 +196,7 @@ export default function H2H({ active, roundNo, season, race, session: h2hSession
   }, [selectedTrackLapA, selectedTrackLapB]);
 
   const selectedSectorRow = sectorRows.find((row) => row.sector === selectedSectorIndex) || sectorRows[0] || null;
+  const available = sectorAvailability(h2hData?.track_dominance, selectedSectorRow);
 
   if (!active) return null;
 
@@ -283,8 +284,11 @@ export default function H2H({ active, roundNo, season, race, session: h2hSession
 
         {h2hLoading ? <div className="small">Loading H2H...</div> : null}
         {h2hError ? <div className="small">{h2hError}</div> : null}
-        {h2hData?.source === "openf1" && <p className="small">OpenF1 lap timing and sector data where available.</p>}
-        {h2hData?.source === "jolpica" && <p className="small">Jolpica lap timing. Sector telemetry is unavailable from this source.</p>}
+        {h2hData && h2hData.source !== "unavailable" && (
+          <p className="small">{sourceLabel(h2hData.source)} lap timing.
+            {available.timing ? " Sector times where available." : " Sector timing comparison unavailable."}
+          </p>
+        )}
         {!h2hDriverA || !h2hDriverB ? <div className="small">Please select Driver A and Driver B to load H2H data.</div> : null}
         {h2hData?.notes?.length ? <div className="small">{h2hData.notes.join(" ")}</div> : null}
         {h2hData && !h2hCommonLaps.length && !sprintH2HUnavailable && (
@@ -452,8 +456,8 @@ export default function H2H({ active, roundNo, season, race, session: h2hSession
                 <p className="small" style={{ color: h2hColorB }}>
                   {h2hDriverInfoB?.name || "Driver B"} | Time: {selectedSectorRow.driverB?.time || "-"} | Avg speed: {formatObservation(selectedSectorRow.driverB?.avg_speed_kph, 2, " km/h")} | Avg throttle: {formatObservation(selectedSectorRow.driverB?.avg_throttle_pct, 2, "%")} | Avg brake: {formatObservation(selectedSectorRow.driverB?.avg_brake_pct, 2, "%")}
                 </p>
-                {!sectorsAvailable ? (
-                  <p className="small">Detailed sector telemetry is unavailable for this round/source.</p>
+                {!available.carMetrics ? (
+                  <p className="small">Car telemetry metrics are unavailable for the selected laps and sector.</p>
                 ) : null}
               </div>
             ) : null}

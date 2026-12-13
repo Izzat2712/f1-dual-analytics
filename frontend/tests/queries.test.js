@@ -116,6 +116,51 @@ test("historical positions with no driver observations go stale after 15 seconds
   assert.equal(isStale({ ...payload, laps: [...payload.laps, { lap: 3, "Lando Norris": 2 }] }, 16000), false);
 });
 
+test("past-season analytics revalidate on reopen and a discovered revision marks siblings stale", async t => {
+  // Illustrative responses for the same session before and after local activation.
+  let response = { source: "jolpica", drivers: [{ driver: "A" }], laps: [{ lap: 1, A: 2 }] };
+  const client = setup(t, async () => Response.json(response));
+  const options = queries.positions(2025, 1, "race", true);
+  const observer = new QueryObserver(client, options);
+  await client.fetchQuery(options);
+  let stop = observer.subscribe(() => {});
+  stop();
+  assert.equal(fetch.mock.callCount(), 1);
+
+  const types = { drivers: [{ stints: [{ compound: "SOFT" }] }], historical_revision: "fixture-old" };
+  const sibling = queries.tyres(2025, 1, "race", true);
+  const sprint = queries.tyres(2025, 1, "sprint", true);
+  const trace = queries.trace(2025, 1, "race", "A", 1);
+  client.setQueryData(sibling.queryKey, types);
+  client.setQueryData(sprint.queryKey, types);
+  client.setQueryData(trace.queryKey, { samples: [{ speed: 0 }] });
+  client.setQueryData(options.queryKey, response, { updatedAt: Date.now() - 301_000 });
+  response = { ...response, source: "fastf1", historical_revision: "fixture-new" };
+
+  await new Promise(resolve => {
+    stop = observer.subscribe(result => {
+      if (result.data?.historical_revision === "fixture-new") resolve();
+    });
+  });
+  stop();
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(client.getQueryState(sibling.queryKey).isInvalidated, true);
+  assert.equal(client.getQueryState(sprint.queryKey).isInvalidated, false);
+  assert.equal(client.getQueryState(trace.queryKey).isInvalidated, false);
+  assert.equal(client.getQueryState(options.queryKey).isInvalidated, false);
+});
+
+test("unavailable tyres and H2H keep the 15-second stale window", t => {
+  const client = setup(t, async () => Response.json({}));
+  for (const options of [queries.tyres(2025, 1, "race", true), queries.h2h(2025, 1, "race", "A", "B", true)]) {
+    const payload = { source: "unavailable" };
+    client.setQueryData(options.queryKey, payload, { updatedAt: Date.now() - 14_000 });
+    assert.equal(new QueryObserver(client, options).getCurrentResult().isStale, false);
+    client.setQueryData(options.queryKey, payload, { updatedAt: Date.now() - 16_000 });
+    assert.equal(new QueryObserver(client, options).getCurrentResult().isStale, true);
+  }
+});
+
 test("linked telemetry waits for lap data and queries the original lap after recovery", async t => {
   const client = setup(t, async () => Response.json({ samples: [{ speed: 200 }] }));
   const url = "?mode=engineering&workspace=telemetry&season=2025&round=1&session=race&speedDriver=Lando+Norris&speedLap=12";

@@ -9,6 +9,7 @@ from ..core import cache
 from ..providers import jolpica, openf1
 from ..providers.transport import ProviderError, request_scope
 from ..season_data import map_driver, normalize_constructor_name
+from . import historical
 from .seasons import get_round_payload
 
 
@@ -17,17 +18,67 @@ def build_tyre_strategy(season: int, round_no: int, session_kind: str = "race") 
     if normalized_session not in {"race", "sprint"}:
         normalized_session = "race"
     with request_scope(season) as revision:
+        local = historical.open_session(season, round_no, normalized_session)
         return cache.TYRE_STRATEGY_CACHE.load(
-            (season, round_no, normalized_session, revision),
-            lambda: _fetch_tyre_strategy(get_round_payload(season, round_no), season, round_no, normalized_session),
+            (season, round_no, normalized_session, revision, local and local.revision),
+            lambda: _fetch_tyre_strategy(get_round_payload(season, round_no), season, round_no, normalized_session, local),
             ttl_for=lambda payload: cache.available_ttl(
-                any(stint["compound_source"] == "openf1" for driver in payload["drivers"] for stint in driver["stints"]),
+                any(stint["compound_source"] != "unknown" for driver in payload["drivers"] for stint in driver["stints"]),
                 cache.TYRE_STRATEGY_CACHE.ttl,
             ),
         )
 
 
-def _fetch_tyre_strategy(round_payload, season, round_no, normalized_session):
+def _historical_strategy(local, rows, race, season, round_no, session):
+    observations = local.observations(rows, include_stints=True)
+    drivers = []
+    for result in rows:
+        driver = observations.get(result.get("driver"))
+        if not driver or not driver["stints"]:
+            continue
+        laps = driver["laps"]
+        times = {r["lap"]: r["lap_us"] / 1_000_000 for r in laps if r["lap_us"] is not None}
+        bounds = {(r["first_lap"], r["last_lap"]): r for r in driver["stints"]}
+        if not any(first <= n <= last for first, last in bounds for n in times):
+            continue
+        observed_end = max(r["lap"] for r in laps)
+        if any(last > observed_end for _, last in bounds):
+            continue
+        pit_in = sorted(r["lap"] for r in laps if r["pit_in_us"] is not None)
+        strategy = build_driver_strategy(
+            result=result, team=None, total_laps=observed_end, official_completed_laps=0,
+            lap_times=times, boundary_source=pit_in,
+            raw_stints_all=[
+                {"lap_start": first, "lap_end": last, "stint_number": row["stint"], "compound": row["compound"]}
+                for (first, last), row in bounds.items()
+            ],
+        )
+        if not strategy or not strategy["stints"]:
+            continue
+        strategy["pit_in_laps"] = pit_in
+        strategy["pit_out_laps"] = sorted(r["lap"] for r in laps if r["pit_out_us"] is not None)
+        for stint in strategy["stints"]:
+            row = bounds.get((stint["start_lap"], stint["end_lap"]))
+            stint["boundary_source"] = "derived"
+            if row:
+                stint.update({key: row[key] for key in ("fresh", "first_age_laps", "last_age_laps")})
+                if stint["compound"] != "UNKNOWN":
+                    stint["compound_source"] = local.source
+        drivers.append(strategy)
+    if not drivers:
+        return None
+    return {
+        "season": season, "round": round_no, "session": session, "race": race,
+        "total_laps": max(driver["completed_laps"] for driver in drivers),
+        "drivers": drivers, "source": local.source, "historical_revision": local.revision,
+        "notes": {
+            "compound": f"{local.source} recorded compounds. UNKNOWN marks gaps. Stint bounds are derived from observed laps.",
+            "metrics": "Observed pace trend includes traffic, pit and fuel effects. Pit crossings do not confirm tyre changes.",
+        },
+    }
+
+
+def _fetch_tyre_strategy(round_payload, season, round_no, normalized_session, local):
     def _empty_tyre_strategy_payload() -> dict:
         return {
             "season": season,
@@ -66,7 +117,11 @@ def _fetch_tyre_strategy(round_payload, season, round_no, normalized_session):
         except ProviderError:
             return _empty_tyre_strategy_payload()
 
-    # Primary source: OpenF1 (real compound history from stints endpoint).
+    if local:
+        observed = _historical_strategy(local, rows, round_payload.get("race"), season, round_no, normalized_session)
+        if observed:
+            return observed
+
     try:
         openf1_session_name = "Sprint" if normalized_session == "sprint" else "Race"
         openf1_session = openf1.pick_openf1_session(season, round_payload, openf1_session_name)

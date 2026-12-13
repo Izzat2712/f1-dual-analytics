@@ -26,7 +26,8 @@ from ..core.config import external_round_no
 from ..providers import jolpica, openf1
 from ..providers.transport import request_deadline, request_scope
 from ..season_data import SUPPORTED_SEASONS, map_driver, normalize_constructor_name
-from ..services.seasons import get_round_payload
+from . import historical
+from .seasons import get_round_payload
 
 
 def _fallback_positions(round_payload: dict, season: int, round_no: int, session_kind: str = "race") -> dict:
@@ -119,7 +120,10 @@ def _get_round_positions(season, round_no, session_kind, persist):
     with request_scope(season) as revision:
         round_payload = get_round_payload(season, round_no)
         disk_revision = cache.file_revision(target)
-        key = (season, round_no, normalized_session, revision, disk_revision, strict)
+        local = historical.open_session(season, round_no, normalized_session)
+        # Warmup indexes the first five fields and ignores the selection policy.
+        policy = (strict, local.revision) if local else strict
+        key = (season, round_no, normalized_session, revision, disk_revision, policy)
 
         cached = True
 
@@ -135,6 +139,10 @@ def _get_round_positions(season, round_no, session_kind, persist):
                     repaired = repair_cached_positions_payload(stored, round_payload, normalized_session)
                     if cache.has_position_observations(repaired):
                         return repaired, True
+            if local:
+                observed = _historical_positions(local, round_payload, season, round_no, normalized_session)
+                if cache.has_position_observations(observed):
+                    return observed, False
             payload = _fetch_round_positions(season, round_no, normalized_session, round_payload, strict)
             if not cache.has_position_observations(payload):
                 return empty_positions_payload(round_payload, season, round_no, normalized_session), False
@@ -154,6 +162,36 @@ def _get_round_positions(season, round_no, session_kind, persist):
         ):
             cache.save_positions_to_disk(payload, _round_revision(round_payload, normalized_session))
         return payload, cached
+
+
+def _historical_positions(local, round_payload, season, round_no, session):
+    rows = round_payload.get("sprint" if session == "sprint" else "results") or []
+    observations = local.observations(rows)
+    if not observations:
+        return {}
+    positions = {}
+    completed = {}
+    max_position = 0
+    for name, driver in observations.items():
+        for lap in driver["laps"]:
+            number = lap["lap"]
+            if lap["position"] is not None:
+                positions.setdefault(number, {"lap": number})[name] = lap["position"]
+                max_position = max(max_position, lap["position"])
+        if driver["laps"]:
+            completed[name] = max(lap["lap"] for lap in driver["laps"])
+    return {
+        "season": season, "round": round_no, "race": round_payload.get("race"), "session": session,
+        "source": local.source, "historical_revision": local.revision,
+        "drivers": [{"driver": r["driver"], "team": r.get("team")} for r in rows if r["driver"] in completed],
+        "laps": [positions[n] for n in sorted(positions)],
+        "max_position": max_position,
+        "dnf_drivers": [r["driver"] for r in rows if r["driver"] in completed
+                        and r.get("status") and not is_classified_finisher_status(r["status"])],
+        "completed_laps_by_driver": completed,
+        "quality": {"positions_method": "reconstructed", "carried_forward_laps": [],
+                    "position_source": local.manifest["provenance"]["position"]},
+    }
 
 
 def _round_revision(round_payload, session):

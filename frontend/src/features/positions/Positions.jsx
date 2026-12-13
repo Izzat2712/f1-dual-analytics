@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { observation, formatObservation, hasPositionObservations } from "../../shared/observations.js";
+import { positionsAttribution } from "../../shared/attribution.js";
 import { driverCode } from "../../shared/formatting.js";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "../../shared/queries.js";
@@ -333,7 +334,7 @@ export default function Positions({ active, roundNo, season, race, session: posi
             {positionsLoading ? <div className="small">Loading lap positions...</div> : null}
             {positionsError ? <div className="small" role="alert">{positionsError}</div> : null}
             {hasSolidPositionsData && (
-              <p className="small">{positionsData.source === "openf1" ? "OpenF1" : "Jolpica"} position history may include reconstruction from lap timing or positions carried forward across missing laps.</p>
+              <p className="small">{positionsAttribution(positionsData)}</p>
             )}
             {showPositionsLapByLapUi ? (
               <div style={{ width: "100%", height: "680px" }}>

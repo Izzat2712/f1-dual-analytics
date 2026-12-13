@@ -3,6 +3,7 @@ import * as api from "../api.js";
 import { hasPositionObservations } from "./observations.js";
 
 const minute = 60_000;
+const historicalAnalytics = new Set(["positions", "tyres", "h2h"]);
 
 function freshness({ queryKey: [resource, season], state: { data } }) {
   if (!data) return 0;
@@ -16,6 +17,7 @@ function freshness({ queryKey: [resource, season], state: { data } }) {
     || (resource === "overview" && !data.driver_standings?.length)
     || (["schedule", "rounds"].includes(resource) && !data.rounds?.length);
   if (pending) return 15_000;
+  if (historicalAnalytics.has(resource) && season < new Date().getUTCFullYear()) return 5 * minute;
   if (season < new Date().getUTCFullYear()) return 60 * minute;
   if (resource === "seasons") return 15 * minute;
   return resource === "schedule" ? 5 * minute : minute;
@@ -35,7 +37,32 @@ export function createQueryClient() {
 }
 
 function query(queryKey, load, enabled = true) {
-  return { queryKey, queryFn: ({ signal }) => load(signal), enabled, subscribed: enabled };
+  const [resource, season, round, session] = queryKey;
+  return {
+    queryKey,
+    queryFn: async ({ signal, client }) => {
+      const data = await load(signal);
+      if (historicalAnalytics.has(resource) && !signal.aborted && data?.historical_revision) {
+        const current = client.getQueryCache().find({ queryKey, exact: true });
+        if (current?.state.data?.historical_revision !== data.historical_revision) {
+          // Existing sibling data will revalidate on its next activation.
+          void client.invalidateQueries({
+            predicate: query => {
+              const [kind, year, roundNo, sessionKind] = query.queryKey;
+              return query !== current && historicalAnalytics.has(kind)
+                && year === season && roundNo === round && sessionKind === session
+                && query.state.data && freshness(query) !== 15_000
+                && query.state.data.historical_revision !== data.historical_revision;
+            },
+            refetchType: "none",
+          });
+        }
+      }
+      return data;
+    },
+    enabled,
+    subscribed: enabled,
+  };
 }
 
 export const queries = {
