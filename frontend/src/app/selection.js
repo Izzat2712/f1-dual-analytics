@@ -10,6 +10,7 @@ export const workspaces = {
   engineering: [
     ["positions", "Positions"],
     ["tyre-strategy", "Tyre Strategy"],
+    ["race-pace", "Race Pace"],
     ["h2h", "H2H"],
     ["telemetry", "Telemetry"],
     ["quali-sim", "Quali Sim"],
@@ -145,13 +146,20 @@ export function validateTelemetry(selections, catalog) {
   return { selections: resolved, ready };
 }
 
-export function workspaceActivity(mode, workspace) {
+export function workspaceActivity(mode, workspace, formTab = "recent", championshipTab = "standings") {
+  const form = mode === "casual" && workspace === "driver-form";
+  const teammates = form && formTab === "teammates";
+  const championship = mode === "casual" && workspace === "championship";
+  const reliability = championship && championshipTab === "reliability";
   return {
-    overview: mode === "casual" && ["championship", "driver-form"].includes(workspace),
-    form: mode === "casual" && workspace === "driver-form",
+    overview: (championship && !reliability) || (form && !teammates),
+    reliability,
+    form,
+    teammates,
     weekend: mode === "casual" && workspace === "weekend",
     positions: mode === "engineering" && workspace === "positions",
     tyres: mode === "engineering" && workspace === "tyre-strategy",
+    racePace: mode === "engineering" && workspace === "race-pace",
     h2h: mode === "engineering" && workspace === "h2h",
     telemetry: mode === "engineering" && workspace === "telemetry",
     simulator: mode === "engineering" && workspace === "quali-sim",

@@ -20,7 +20,7 @@ def _iqr(values: list[float]) -> float | None:
     return q3 - q1
 
 
-def compute_pace_stats(lap_times: list[float]) -> dict:
+def compute_pace_stats(lap_times: list[float], *, precision: int = 3) -> dict:
     clean = [float(v) for v in lap_times if np.isfinite(v) and v > 0]
     if not clean:
         return {
@@ -41,11 +41,11 @@ def compute_pace_stats(lap_times: list[float]) -> dict:
     spread = slowest - fastest
     return {
         "laps_count": len(clean),
-        "median_pace_s": round(median, 3),
-        "fastest_lap_s": round(fastest, 3),
-        "slowest_lap_s": round(slowest, 3),
-        "consistency_iqr_s": round(float(iqr), 3) if iqr is not None else None,
-        "pace_spread_s": round(float(spread), 3),
+        "median_pace_s": round(median, precision),
+        "fastest_lap_s": round(fastest, precision),
+        "slowest_lap_s": round(slowest, precision),
+        "consistency_iqr_s": round(float(iqr), precision) if iqr is not None else None,
+        "pace_spread_s": round(float(spread), precision),
         "median_pace": format_lap_time(median),
         "fastest_lap": format_lap_time(fastest),
         "slowest_lap": format_lap_time(slowest),

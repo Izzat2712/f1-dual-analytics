@@ -855,8 +855,304 @@ select {
   gap: 0.9rem;
 }
 
+.championship-results {
+  display: grid;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
 .driver-form-card {
   width: 100%;
+}
+
+.teammate-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.teammate-stack,
+.teammate-charts {
+  gap: 0.9rem;
+}
+
+.teammate-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+}
+
+.teammate-controls label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.teammate-comparison {
+  --teammate-line: rgba(208, 219, 241, 0.15);
+  margin-top: 0.9rem;
+  border: 1px solid var(--teammate-line);
+  border-radius: 0.85rem;
+  overflow: hidden;
+  background: #101521;
+}
+
+.teammate-comparison-heading {
+  padding: 0.85rem 0.75rem 0.65rem;
+  text-align: center;
+  border-top: 3px solid var(--teammate-team);
+  background: linear-gradient(
+    180deg, color-mix(in srgb, var(--teammate-team) 20%, #101521), #101521
+  );
+}
+
+.teammate-comparison-heading h3 {
+  margin: 0 0 0.12em;
+  font-size: clamp(1.55rem, 3.5vw, 2.65rem);
+  line-height: 1;
+}
+
+.teammate-match {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas: "a b" "scores scores";
+  gap: clamp(0.45rem, 1.6vw, 1.15rem);
+  padding: 0.6rem clamp(0.5rem, 2.5vw, 1.65rem) 1rem;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 12% 28%, color-mix(in srgb, var(--teammate-team) 21%, transparent), transparent 50%),
+    radial-gradient(ellipse at 88% 28%, color-mix(in srgb, var(--teammate-team) 21%, transparent), transparent 50%);
+}
+
+.teammate-side-a {
+  --teammate-side: var(--teammate-a);
+}
+
+.teammate-side-b {
+  --teammate-side: var(--teammate-b);
+}
+
+.teammate-driver {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto auto;
+  justify-items: center;
+  min-width: 0;
+  padding: 0.6rem clamp(0.25rem, 1.25vw, 0.9rem) 0.8rem;
+  border: 1px solid var(--teammate-line);
+  border-bottom: 2px solid var(--teammate-side);
+  border-radius: 0.55rem;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(10, 14, 23, 0.65) 72%);
+}
+
+.teammate-driver.teammate-side-a {
+  grid-area: a;
+}
+
+.teammate-driver.teammate-side-b {
+  grid-area: b;
+}
+
+.teammate-driver-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.35rem;
+  width: 100%;
+  min-height: 1.65rem;
+  color: var(--teammate-side);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.teammate-driver-id strong {
+  font-size: clamp(0.95rem, 2vw, 1.55rem);
+  line-height: 1;
+}
+
+.teammate-driver-image {
+  position: relative;
+  width: 100%;
+  height: clamp(7rem, 24vw, 14.5rem);
+}
+
+.teammate-driver-image img,
+.teammate-driver-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.teammate-driver-image img {
+  object-fit: contain;
+}
+
+.teammate-driver-image .teammate-portrait {
+  inset: 0 0 auto;
+  max-width: 11.5rem;
+  max-height: 11.5rem;
+  margin: auto;
+  top: 50%;
+  transform: translateY(-50%);
+  mask-image: radial-gradient(ellipse 76% 85% at 50% 45%, #000 47%, transparent 99%);
+}
+
+.teammate-driver-image .teammate-cutout {
+  object-position: bottom center;
+}
+
+.teammate-driver-placeholder {
+  background: url("/assets/driver-placeholder.svg") center / min(55%, 5.4rem) no-repeat;
+}
+
+.teammate-driver h4 {
+  align-self: end;
+  margin: 0.28rem 0;
+  color: var(--ink);
+  font: 700 clamp(1.2rem, 2.8vw, 2.35rem) / 1 "Barlow Condensed", "Rajdhani", sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.teammate-driver-points {
+  color: var(--teammate-side);
+  font: 700 clamp(1.45rem, 3vw, 2.55rem) / 1 "Barlow Condensed", "Rajdhani", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.teammate-match-scores {
+  grid-area: scores;
+  display: grid;
+  align-content: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.teammate-match-row {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--teammate-line);
+  border-radius: 0.5rem;
+  background: rgba(9, 14, 23, 0.58);
+}
+
+.teammate-match-row h4,
+.teammate-details h4 {
+  margin: 0;
+  font-size: 0.84rem;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.teammate-score,
+.teammate-detail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.22rem;
+  text-align: center;
+}
+
+.teammate-score strong {
+  color: var(--teammate-side);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.teammate-score strong span {
+  font-size: 0.72rem;
+}
+
+.teammate-score-track {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.22rem;
+  margin: 0.18rem 0 0.33rem;
+}
+
+.teammate-score-track div {
+  display: flex;
+  height: 0.38rem;
+  background: rgba(223, 233, 255, 0.11);
+  border-radius: 0.14rem;
+  overflow: hidden;
+}
+
+.teammate-score-track .teammate-side-a {
+  justify-content: end;
+}
+
+.teammate-score-track span {
+  background: var(--teammate-side);
+}
+
+.teammate-details {
+  display: grid;
+  background: rgba(6, 11, 20, 0.28);
+  border-top: 1px solid var(--teammate-line);
+}
+
+.teammate-details section {
+  min-width: 0;
+  padding: 0.75rem clamp(0.55rem, 1.4vw, 1rem);
+  text-align: center;
+}
+
+.teammate-details section + section {
+  border-top: 1px solid var(--teammate-line);
+}
+
+.teammate-details h4 {
+  margin-bottom: 0.35rem;
+}
+
+.teammate-detail-row {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr);
+  padding-block: 0.21rem;
+  border-bottom: 1px solid var(--teammate-line);
+  font-size: 0.81rem;
+}
+
+.teammate-detail-row:last-child {
+  border-bottom: 0;
+}
+
+.teammate-detail-row strong {
+  color: var(--teammate-side);
+  font-variant-numeric: tabular-nums;
+}
+
+.teammate-detail-row .small,
+.teammate-median .small {
+  display: block;
+}
+
+.teammate-median strong {
+  display: block;
+  margin-block: 0.1rem;
+  font-size: 1.22rem;
+}
+
+.teammate-notes {
+  padding: 0.35rem clamp(0.65rem, 2vw, 1.65rem);
+  border-top: 1px solid var(--teammate-line);
+}
+
+@media (min-width: 760px) {
+  .teammate-match {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-areas: "a scores b";
+  }
+
+  .teammate-details {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.5fr) minmax(0, 0.8fr);
+  }
+
+  .teammate-details section + section {
+    border-top: 0;
+    border-left: 1px solid var(--teammate-line);
+  }
 }
 
 .driver-form-grid {

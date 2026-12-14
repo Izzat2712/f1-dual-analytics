@@ -1,5 +1,17 @@
 const API_BASE = import.meta.env?.VITE_API_BASE || "http://localhost:8000";
 
+export function getEngineeringRacePace(round, season, session, policy = "timing_only", conditions, signal) {
+  const query = new URLSearchParams({ season, session, policy });
+  if (policy === "representative" && conditions) query.set("conditions", conditions);
+  return request(`${API_BASE}/api/engineering/race-pace/${round}?${query}`, signal);
+}
+
+export function getEngineeringSessionInsights(round, season, session, policy, conditions, signal) {
+  const query = new URLSearchParams({ season, session, policy });
+  if (policy === "representative" && conditions) query.set("conditions", conditions);
+  return request(`${API_BASE}/api/engineering/session-insights/${round}?${query}`, signal);
+}
+
 export class ApiError extends Error {
   constructor(message, status = 0, detail) {
     super(message);
@@ -42,6 +54,14 @@ export function getCasualOverview(season, signal) {
   return request(`${API_BASE}/api/casual/overview?season=${season}`, signal);
 }
 
+export function getSeasonTeammates(season, signal) {
+  return request(`${API_BASE}/api/casual/teammates?season=${season}`, signal);
+}
+
+export function getSeasonReliability(season, signal) {
+  return request(`${API_BASE}/api/casual/reliability?season=${season}`, signal);
+}
+
 export function getRoundResults(roundNo, season, signal) {
   return request(`${API_BASE}/api/casual/results/${roundNo}?season=${season}`, signal);
 }
@@ -58,8 +78,29 @@ export function getEngineeringPositions(roundNo, season, session = "race", signa
   return request(`${API_BASE}/api/engineering/positions/${roundNo}?season=${season}&session=${encodeURIComponent(session)}`, signal);
 }
 
+export function getEngineeringRaceGaps(roundNo, season, session, signal) {
+  const query = new URLSearchParams({ season, session });
+  return request(`${API_BASE}/api/engineering/race-gaps/${roundNo}?${query}`, signal);
+}
+
+export function getEngineeringRaceControl(roundNo, season, session, signal) {
+  const query = new URLSearchParams({ season, session });
+  return request(`${API_BASE}/api/engineering/race-control/${roundNo}?${query}`, signal);
+}
+
 export function getEngineeringTyreStrategy(roundNo, season, session = "race", signal) {
   return request(`${API_BASE}/api/engineering/tyre-strategy/${roundNo}?season=${season}&session=${encodeURIComponent(session)}`, signal);
+}
+
+export function getEngineeringTyrePerformance(roundNo, season, session, policy, conditions, signal) {
+  const query = new URLSearchParams({ season, session, performance: "true", policy });
+  if (policy === "clean_stint" && conditions) query.set("conditions", conditions);
+  return request(`${API_BASE}/api/engineering/tyre-strategy/${roundNo}?${query}`, signal);
+}
+
+export function getEngineeringPitStops(roundNo, season, session, signal) {
+  const query = new URLSearchParams({ season, session });
+  return request(`${API_BASE}/api/engineering/pit-stops/${roundNo}?${query}`, signal);
 }
 
 export function getEngineeringH2H(roundNo, season, driverA, driverB, session = "race", signal) {

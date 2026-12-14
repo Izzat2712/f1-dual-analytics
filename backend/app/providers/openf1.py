@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from ..analytics.drivers import normalize_driver_label
+from ..analytics.pit_stops import normalize_openf1_pits
 from ..analytics.timing import parse_iso8601
 from ..core import cache
 from ..core.rate_limit import RateLimit
@@ -16,7 +17,7 @@ from ..core.config import (
     OPENF1_TOKEN_URL,
     OPENF1_USERNAME,
 )
-from .transport import ProviderError, cached_request, read_json, request_deadline, request_scope
+from .transport import ProviderError, cached_request, read_json, request_deadline, request_scope, revision_key
 
 
 _RATE_LIMIT = RateLimit(0.34, 30, 60)
@@ -104,7 +105,8 @@ def fetch_openf1(
             raise ProviderError("invalid response")
         return data
 
-    if ingestion:
+    # Race Gaps caches the normalized result, including failures.
+    if ingestion or path == "intervals":
         return load()
     if path == "sessions":
         store = cache.OPENF1_SESSIONS_CACHE
@@ -113,6 +115,28 @@ def fetch_openf1(
     else:
         store = cache.OPENF1_CACHE
     return cached_request(store, (path, qs), load, provider="OpenF1", operation=path, deadline=deadline)
+
+
+def cached_session_rows(path, session_key):
+    query = urlencode({"session_key": session_key})
+    rows = cache.OPENF1_CACHE.get((revision_key(), (path, query)))
+    if not isinstance(rows, list):
+        return []
+    return [row for row in rows if str(row.get("session_key", session_key)) == str(session_key)]
+
+
+def shorten_driver_lookup_ttl(session_key):
+    query = "?" + urlencode({"session_key": session_key})
+    cache.OPENF1_CACHE.shorten_ttl((revision_key(), ("drivers", query)), cache.NEGATIVE_TTL)
+
+
+def load_pit_observations(session_key):
+    store = cache.PIT_OBSERVATIONS_CACHE
+    return store.load(
+        (revision_key(), "openf1", session_key),
+        lambda: normalize_openf1_pits(fetch_openf1("pit", session_key=session_key), session_key),
+        ttl_for=lambda rows: cache.available_ttl(rows, store.ttl),
+    )
 
 
 def get_openf1_sessions(season: int, session_name: str, *, ingestion: bool = False) -> list[dict]:

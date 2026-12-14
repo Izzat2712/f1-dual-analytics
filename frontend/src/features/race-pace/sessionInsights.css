@@ -1,0 +1,67 @@
+
+.si, .si-hero-content { min-width: 0; }
+.si-choices button, .si-sectors button { background: #1b2030; color: inherit; border: 1px solid var(--rp-border); }
+.si-choices button[aria-pressed="true"], .si-sectors button[aria-pressed="true"] {
+  border-color: #c9a4ff; background: #2a233d;
+}
+.si-choices button small, .si-name small, .si-sectors small, .si-splits small, .si-matrix small, .si-rivals small {
+  display: block; color: #bec6d9;
+}
+.si-purple { color: #d7adff; }
+.si-sectors, .si-splits, .si-comparable dl {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem;
+}
+.si-sectors button, .si-splits > div {
+  text-align: left; padding: clamp(.45rem, 1.6vw, 1rem); border-radius: .45rem; overflow-wrap: anywhere;
+}
+.si-sectors button > span, .si-splits span { display: block; color: #ced6ea; font-size: .85rem; }
+.si-sectors button > strong, .si-splits strong {
+  display: block; font-size: clamp(.95rem, 2.8vw, 1.9rem); font-variant-numeric: tabular-nums;
+}
+.si-name { min-width: 0; overflow-wrap: anywhere; }
+.si .rp-row-time { white-space: normal; }
+.si .rp-driver-row img { max-width: 100%; }
+.si-matrix { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: .85rem; }
+.si-matrix caption { text-align: left; padding: .7rem 0 .3rem; color: #c6cada; }
+.si-matrix th, .si-matrix td {
+  padding: .45rem .25rem; border-top: 1px solid var(--rp-border); text-align: left; overflow-wrap: anywhere;
+}
+.si-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  align-items: center; margin: .8rem 0; padding: clamp(.6rem, 2.5vw, 1.6rem); gap: .75rem;
+  border-inline-start: 4px solid var(--si-team); border-radius: .6rem;
+  background: linear-gradient(125deg, #283045, #141825 68%);
+}
+.si-hero .teammate-driver-image { width: 100%; height: clamp(118px, 25vw, 285px); }
+.si-hero .teammate-portrait { max-width: 100%; }
+.si-hero .rp-team-name { font-size: clamp(.9rem, 2.2vw, 1.45rem); }
+.si-hero-content p { margin: 1rem 0 0; }
+.si-headline { display: block; font-size: clamp(1.5rem, 7vw, 5rem); line-height: 1.08; font-variant-numeric: tabular-nums; }
+.si-splits > div { background: #24243a; border-block-start: 2px solid #a88ee8; }
+.si-comparable { margin-top: .8rem; }
+.si-comparable dl { margin: 0; }
+.si-comparable dl div { overflow-wrap: anywhere; }
+.si-comparable dd { margin: 0; font-size: clamp(1rem, 2.5vw, 1.65rem); font-weight: 700; }
+.si-comparable small, .si-hero-content small { color: #bec6d9; }
+.si-rivals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem; margin-top: .75rem; }
+.si-rivals > div { padding: .45rem; border-inline-start: 2px solid #a88ee8; }
+.si-gauge { position: relative; max-width: 385px; margin-top: .5rem; }
+.si-gauge svg { width: 100%; display: block; overflow: visible; }
+.si-gauge path { fill: none; }
+.si-gauge text { fill: #bec6d9; font-size: 11px; }
+.si-gauge-track { stroke: #3a4259; stroke-width: 12; }
+.si-gauge-value { stroke: #78e6d4; stroke-width: 12; transition: stroke-dasharray .25s ease; }
+.si-gauge-ticks { stroke: #8994ad; stroke-width: 5; stroke-dasharray: .45 4.55; }
+.si-gauge .si-headline { position: absolute; inset: auto 0 16%; text-align: center; font-size: clamp(1.3rem, 5vw, 3.4rem); }
+.si-gauge .si-headline small { font-size: .32em; }
+.si-speed-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 760px) {
+  .si-speed-boards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 440px) {
+  .si-hero { grid-template-columns: minmax(0, .65fr) minmax(0, 1fr); }
+  .si-comparable dt, .si-matrix { font-size: .76rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .si-gauge-value { transition: none; }
+}

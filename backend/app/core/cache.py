@@ -79,14 +79,30 @@ class TTLCache:
             with self._lock:
                 del self._inflight[key]
 
+    def shorten_ttl(self, key, ttl):
+        with self._lock:
+            if key in self._entries:
+                value, expiry = self._entries[key]
+                self._entries[key] = (value, min(expiry, self.clock() + ttl))
+
 
 def available_ttl(value, ttl):
     return ttl if value else NEGATIVE_TTL
 
 
 SEASON_CACHE = TTLCache(8, 900)
+TEAMMATES_CACHE = TTLCache(8, 900)
+RELIABILITY_CACHE = TTLCache(8, 900)
 POSITIONS_CACHE = TTLCache(96, 900)
 TYRE_STRATEGY_CACHE = TTLCache(64, 300)
+TYRE_PERFORMANCE_CACHE = TTLCache(24, 300)
+PIT_OBSERVATIONS_CACHE = TTLCache(64, 300)
+PIT_STOPS_CACHE = TTLCache(24, 300)
+RACE_LAPS_CACHE = TTLCache(12, 300)
+RACE_PACE_CACHE = TTLCache(24, 300)
+SESSION_INSIGHTS_CACHE = TTLCache(24, 300)
+RACE_CONTROL_CACHE = TTLCache(24, 300)
+RACE_GAPS_CACHE = TTLCache(4, 300)
 H2H_CACHE = TTLCache(48, 300)
 H2H_DRIVER_CACHE = TTLCache(64, 300)
 TELEMETRY_CATALOG_CACHE = TTLCache(64, 300)

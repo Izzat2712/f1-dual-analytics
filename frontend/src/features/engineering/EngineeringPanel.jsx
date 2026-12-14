@@ -1,9 +1,11 @@
-import React from "react";
+import React, { lazy, Suspense } from "react";
 import H2H from "../h2h/H2H.jsx";
 import Positions from "../positions/Positions.jsx";
 import QualifyingSimulator from "../qualifying-simulator/QualifyingSimulator.jsx";
 import Telemetry from "../telemetry/Telemetry.jsx";
 import TyreStrategy from "../tyre-strategy/TyreStrategy.jsx";
+
+const RacePace = lazy(() => import("../race-pace/RacePace.jsx"));
 
 export default function EngineeringPanel({ activity, roundNo, season, race, session, selection, setSelection }) {
   const contextKey = `${season}-${roundNo}-${session}`;
@@ -16,8 +18,13 @@ export default function EngineeringPanel({ activity, roundNo, season, race, sess
 
   return (
     <div hidden={selection.mode !== "engineering"}>
-      <Positions key={`positions-${contextKey}`} active={activity.positions && sessionReady} {...context} />
+      <Positions active={activity.positions && sessionReady} {...context} />
       <TyreStrategy key={`tyres-${contextKey}`} active={activity.tyres && sessionReady} {...context} />
+      {activity.racePace && sessionReady && (
+        <Suspense fallback={<p role="status">Opening Race Pace…</p>}>
+          <RacePace key={contextKey} {...context} />
+        </Suspense>
+      )}
       <H2H key={`h2h-${contextKey}`} active={activity.h2h && sessionReady} {...context}
         pair={selection.h2h} setPair={value => updateComparison("h2h", value)} />
       <Telemetry active={activity.telemetry && sessionReady} {...context}

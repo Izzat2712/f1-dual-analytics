@@ -1,32 +1,65 @@
 from __future__ import annotations
 
 import numpy as np
+from fastapi import HTTPException
 
 from ..analytics.drivers import normalize_driver_label
+from ..analytics.eligibility import POLICY_VERSION
 from ..analytics.timing import expected_lap_count
+from ..analytics.tyre_performance import analyze_performance, lap_window
 from ..analytics.tyres import build_driver_strategy, safe_position
 from ..core import cache
 from ..providers import jolpica, openf1
 from ..providers.transport import ProviderError, request_scope
 from ..season_data import map_driver, normalize_constructor_name
-from . import historical
+from . import historical, race_control, race_pace
 from .seasons import get_round_payload
 
 
-def build_tyre_strategy(season: int, round_no: int, session_kind: str = "race") -> dict:
-    normalized_session = str(session_kind or "race").strip().lower()
-    if normalized_session not in {"race", "sprint"}:
-        normalized_session = "race"
+def build_tyre_strategy(season: int, round_no: int, session_kind: str = "race", *,
+                        performance=False, policy=None, conditions=None) -> dict:
+    session = str(session_kind or "race").strip().lower()
+    if session not in {"race", "sprint"}:
+        session = "race"
+    if conditions and policy != "clean_stint":
+        raise HTTPException(400, "Conditions require Clean Stint.")
     with request_scope(season) as revision:
-        local = historical.open_session(season, round_no, normalized_session)
-        return cache.TYRE_STRATEGY_CACHE.load(
-            (season, round_no, normalized_session, revision, local and local.revision),
-            lambda: _fetch_tyre_strategy(get_round_payload(season, round_no), season, round_no, normalized_session, local),
-            ttl_for=lambda payload: cache.available_ttl(
-                any(stint["compound_source"] != "unknown" for driver in payload["drivers"] for stint in driver["stints"]),
+        local = historical.open_session(season, round_no, session)
+        key = (season, round_no, session, revision, local and local.revision)
+
+        def load():
+            evidence = {}
+            payload = _fetch_tyre_strategy(get_round_payload(season, round_no), season, round_no,
+                                           session, local, evidence)
+            return payload, evidence, object()
+
+        strategy, evidence, generation = cache.TYRE_STRATEGY_CACHE.load(
+            key, load,
+            ttl_for=lambda item: cache.available_ttl(
+                any(s["compound_source"] != "unknown" for d in item[0]["drivers"] for s in d["stints"]),
                 cache.TYRE_STRATEGY_CACHE.ttl,
             ),
         )
+        if not performance and not policy:
+            return strategy
+
+        policy = policy or "timing_only"
+        dataset = {"entries": [], "generation": None}
+        if strategy["drivers"]:
+            dataset = race_pace.load_provider_session(key, strategy["source"], local)
+        entries = {entry["driver"]: entry for entry in dataset["entries"]}
+        control = {"availability": "not_requested", "interruptions": []}
+        if any(lap_window(row) for entry in entries.values() for row in entry["laps"]):
+            control = race_control.build_race_control(season, round_no, session)
+        boundaries = tuple((i["start_event_id"], i["end_event_id"]) for i in control["interruptions"])
+        store = cache.TYRE_PERFORMANCE_CACHE
+        analysis = store.load(
+            (*key, generation, dataset["generation"], control["availability"], boundaries,
+             policy, POLICY_VERSION, conditions),
+            lambda: analyze_performance(strategy, evidence, entries, control, policy, conditions),
+            ttl_for=lambda data: cache.available_ttl(data["availability"]["pace"], store.ttl),
+        )
+        return {**strategy, "performance": analysis}
 
 
 def _historical_strategy(local, rows, race, season, round_no, session):
@@ -78,7 +111,7 @@ def _historical_strategy(local, rows, race, season, round_no, session):
     }
 
 
-def _fetch_tyre_strategy(round_payload, season, round_no, normalized_session, local):
+def _fetch_tyre_strategy(round_payload, season, round_no, normalized_session, local, evidence):
     def _empty_tyre_strategy_payload() -> dict:
         return {
             "season": season,
@@ -127,9 +160,14 @@ def _fetch_tyre_strategy(round_payload, season, round_no, normalized_session, lo
         openf1_session = openf1.pick_openf1_session(season, round_payload, openf1_session_name)
         if openf1_session and openf1_session.get("session_key"):
             session_key = int(openf1_session["session_key"])
-            openf1_drivers = openf1.fetch_openf1("drivers", session_key=session_key)
-            openf1_stints = openf1.fetch_openf1("stints", session_key=session_key)
-            openf1_laps = openf1.fetch_openf1("laps", session_key=session_key)
+
+            def session_rows(endpoint):
+                return [r for r in openf1.fetch_openf1(endpoint, session_key=session_key)
+                        if str(r.get("session_key", session_key)) == str(session_key)]
+
+            openf1_drivers = session_rows("drivers")
+            openf1_stints = session_rows("stints")
+            openf1_laps = session_rows("laps")
 
             driver_number_by_name: dict[str, int] = {}
             driver_number_by_code: dict[str, int] = {}
@@ -182,18 +220,13 @@ def _fetch_tyre_strategy(round_payload, season, round_no, normalized_session, lo
 
             openf1_pit_laps_by_driver_number: dict[int, list[int]] = {}
             if normalized_session == "race":
-                for stop in openf1.fetch_openf1("pit", session_key=session_key):
-                    try:
-                        driver_number = int(stop.get("driver_number"))
-                        lap_number = int(stop.get("lap_number"))
-                    except (TypeError, ValueError):
-                        continue
-                    if lap_number <= 0:
-                        continue
-                    bucket = openf1_pit_laps_by_driver_number.setdefault(driver_number, [])
-                    bucket.append(lap_number)
-                for driver_number, laps in openf1_pit_laps_by_driver_number.items():
-                    openf1_pit_laps_by_driver_number[driver_number] = sorted(set(laps))
+                try:
+                    pits = openf1.load_pit_observations(session_key)
+                except ProviderError:
+                    pits = []
+                for stop in pits:
+                    if stop["lap"] is not None:
+                        openf1_pit_laps_by_driver_number.setdefault(stop["provider_driver"], []).append(stop["lap"])
 
             raw_results = jolpica.load_official_results_rows(season, round_no, normalized_session)
             driver_id_to_name: dict[str, str] = {}
@@ -233,7 +266,10 @@ def _fetch_tyre_strategy(round_payload, season, round_no, normalized_session, lo
                         int(item.get("stint_number", 999) or 999),
                     ),
                 ) if driver_number is not None else []
+                context = {"driver_number": driver_number, "session_key": session_key}
+                evidence[driver_name] = context
                 strategy = build_driver_strategy(
+                    evidence=context,
                     result=result,
                     team=team_by_number.get(driver_number) if driver_number is not None else None,
                     total_laps=total_laps,

@@ -26,7 +26,7 @@ class HistoricalSession:
     def source(self) -> str:
         return self.manifest["provider"]
 
-    def observations(self, rows, *, include_stints=False):
+    def observations(self, rows, *, include_stints=False, include_generated=False):
         """Return observations indexed by the API's session-specific display names."""
         names = ("entries", "laps", "stints") if include_stints else ("entries", "laps")
         try:
@@ -50,7 +50,7 @@ class HistoricalSession:
             for name in names[1:]:
                 for item in data[name]:
                     driver = by_id.get(item["driver_id"])
-                    if driver and (name != "laps" or item["generated"] is False):
+                    if driver and (name != "laps" or include_generated or item["generated"] is False):
                         driver[name].append(item)
             return {driver["driver"]: driver for driver in by_id.values()}
         except _READ_ERRORS:

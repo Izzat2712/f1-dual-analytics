@@ -1,0 +1,145 @@
+.pits-workspace {
+  display: grid;
+  gap: .9rem;
+  color: #e2e8f0;
+}
+
+.pits-panel {
+  min-width: 0;
+  padding: clamp(.8rem, 2vw, 1.25rem);
+  background: #101827;
+  border: 1px solid #2d3a50;
+  border-radius: 12px;
+}
+
+.pits-workspace :is(h2, h3, h4) { margin: 0 0 .5rem; }
+.pits-note, .pits-workspace small { color: #b7c7db; }
+.pits-note { margin: .55rem 0; font-size: .85rem; }
+.pits-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .9rem; }
+.pits-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .55rem .8rem; margin: .65rem 0; }
+.pits-controls .session-tabbar { align-items: center; flex-wrap: wrap; }
+.pits-workspace label { display: grid; min-width: 0; gap: .25rem; font-size: .82rem; }
+.pits-workspace select { max-width: 100%; min-width: 0; }
+.pits-workspace button[aria-pressed="true"]:not(.active) { outline: 2px solid #8ed5fd; outline-offset: -2px; }
+.pits-workspace :is(button, select, summary):focus-visible { outline: 2px solid #f8d56c; outline-offset: 2px; }
+.pits-workspace h3 .info-icon-btn { margin-left: .45rem; vertical-align: middle; }
+
+.pits-feature {
+  display: grid;
+  align-content: space-between;
+  gap: 1rem;
+  border-top: 4px solid var(--team);
+  background: radial-gradient(ellipse at 15% 65%, color-mix(in srgb, var(--team) 23%, #101827), #101827 67%);
+}
+
+.pits-feature-head { display: flex; align-items: center; gap: .65rem; }
+.pits-feature-head h3 { margin: 0; font-size: clamp(1rem, 2.3vw, 1.6rem); }
+.pits-feature-head .team-logo { height: 2rem; width: 2rem; object-fit: contain; }
+.pits-number { margin-left: auto; color: #e2e8f0; font: 700 clamp(1.3rem, 3vw, 2.5rem)/1 monospace; }
+.pits-feature-track { position: relative; display: grid; grid-template-columns: minmax(50px, .65fr) minmax(0, 1fr); align-items: center; }
+.pits-feature-track .teammate-driver-image { height: clamp(145px, 21vw, 266px); width: 100%; min-width: 0; }
+.pits-feature-track .teammate-portrait { object-fit: contain; }
+.pits-dial {
+  display: grid;
+  align-items: center;
+  justify-self: center;
+  position: relative;
+  width: min(100%, 244px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 4px double #a4b3c7;
+  background: radial-gradient(circle, #111b2a 59%, transparent 60%),
+    repeating-conic-gradient(from 0deg, #53667f 0deg 2deg, #111b2a 2deg 15deg);
+  box-shadow: inset 0 0 0 5px #111b2a, 0 7px 24px #050914a8;
+}
+
+.pits-dial::before {
+  content: "";
+  position: absolute;
+  top: -12px;
+  left: calc(50% - 16px);
+  width: 32px;
+  height: 9px;
+  border-radius: 3px 3px 0 0;
+  background: #95a8bf;
+}
+
+.pits-dial-readout { display: grid; gap: .35rem; justify-items: center; text-align: center; padding: .6rem; animation: pits-readout .2s ease-out; }
+.pits-dial-readout span, .pits-dial-readout small { font-size: clamp(.65rem, 1.2vw, .85rem); }
+.pits-dial-readout strong {
+  color: #f8fafc;
+  font: 750 clamp(1.1rem, 3.1vw, 2.55rem)/1.1 monospace;
+  letter-spacing: -.06em;
+  overflow-wrap: anywhere;
+}
+
+@keyframes pits-readout { from { opacity: .55; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .pits-dial-readout { animation: none; } }
+
+.pits-leaders, .pits-samples { list-style: none; padding: 0; margin: .5rem 0 0; }
+.pits-leaders { display: grid; gap: .3rem; max-height: 19rem; overflow: auto; }
+.pits-leaders button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1.6rem 1.7rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .4rem;
+  padding: .43rem;
+  text-align: left;
+  color: inherit;
+  background: #182437;
+  border: 1px solid #34425a;
+  border-left: 3px solid var(--team);
+  border-radius: 6px;
+}
+
+.pits-leaders small { display: block; font-size: .72rem; }
+.pits-leaders .avatar-img, .pits-leaders .team-logo { width: 1.65rem; height: 1.65rem; object-fit: contain; }
+.pits-rank { text-align: center; color: #bed0e4; }
+.pits-time { font: 700 clamp(.8rem, 1.45vw, 1.2rem)/1 monospace; }
+.pits-chart-scroll { max-height: 23rem; overflow: auto; }
+.pits-tooltip { display: block; padding: .35rem .55rem; background: #263751; border-radius: 5px; font-size: .8rem; }
+.pits-samples { display: flex; flex-wrap: wrap; gap: .3rem .8rem; max-height: 7.5rem; overflow: auto; font-size: .78rem; color: #b7c7db; }
+
+.pits-track-overview { position: relative; height: 5px; background: #435470; margin-top: 1rem; }
+.pits-track-overview i { position: absolute; height: 13px; width: 2px; bottom: -4px; background: #bccce0; }
+.pits-track-overview i[data-current="true"] { height: 18px; width: 4px; bottom: -6px; background: #facc15; }
+.pits-track-axis { display: flex; justify-content: space-between; margin: .55rem 0; color: #b7c7db; font-size: .78rem; }
+.pits-laps { display: grid; gap: .45rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
+.pits-lap { min-width: 0; padding: .45rem; background: #141f30; border-radius: 6px; }
+.pits-lap h4 { color: #b7c7db; font-size: .8rem; }
+.pits-lap button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .3rem;
+  width: 100%;
+  min-height: 36px;
+  padding: .3rem .4rem;
+  margin-top: .22rem;
+  color: inherit;
+  background: #1a2840;
+  border: 1px solid #34425a;
+  border-left: 3px solid var(--team);
+  border-radius: 4px;
+  font-size: .8rem;
+}
+
+.pits-tyres { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
+.pits-compound { padding: .08rem .25rem; border: 1px solid var(--compound); border-radius: 10px; font-size: .63rem; }
+.pits-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: .7rem 1rem; }
+.pits-details dt { color: #b7c7db; font-size: .75rem; }
+.pits-details dd { margin: .15rem 0 0; overflow-wrap: anywhere; }
+.pits-breakdown { margin: .75rem 0; }
+.pits-breakdown-bar { height: .6rem; display: flex; border-radius: 20px; background: #526987; overflow: hidden; }
+.pits-breakdown-bar span { background: #facc15; }
+.pits-breakdown > div + div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem 1rem; font-size: .75rem; margin: .25rem 0; }
+.pits-table-scroll { overflow: auto; }
+.pits-table-scroll table { width: 100%; text-align: left; }
+.pits-workspace summary { cursor: pointer; }
+
+@media (max-width: 780px) {
+  .pits-grid { grid-template-columns: minmax(0, 1fr); }
+  .pits-dial-readout strong { font-size: clamp(1.25rem, 5.2vw, 2rem); }
+}

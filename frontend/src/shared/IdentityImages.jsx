@@ -58,7 +58,7 @@ const DRIVER_PHOTO_SLUGS = {
   "yuki tsunoda": "tsunoda",
 };
 
-function slugifyTeamName(teamName) {
+export function slugifyTeamName(teamName) {
   const direct = TEAM_SLUGS[teamName];
   if (direct) {
     return direct;
@@ -71,8 +71,12 @@ function slugifyTeamName(teamName) {
     .replace(/&/g, "and");
 }
 
+export function driverPhotoSlug(driverName) {
+  return DRIVER_PHOTO_SLUGS[normalizeName(driverName)];
+}
+
 function getDriverPhotoCandidates(driverName, season, roundNo) {
-  const slug = DRIVER_PHOTO_SLUGS[normalizeName(driverName)];
+  const slug = driverPhotoSlug(driverName);
   if (!slug) {
     return ["/assets/driver-placeholder.svg"];
   }

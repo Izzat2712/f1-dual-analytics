@@ -4,6 +4,7 @@ const providers = new Map([
   ["jolpica", "Jolpica"],
   ["openf1", "OpenF1"],
   ["fastf1", "FastF1"],
+  ["published_season_snapshot", "Published season snapshot"],
   ["unavailable", "Unavailable"],
 ]);
 

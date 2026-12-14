@@ -5,10 +5,11 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from ..analytics.timing import parse_lap_time_to_seconds
+from ..analytics.pit_stops import normalize_jolpica_pits
 from ..core import cache
 from ..core.config import external_round_no
 from ..season_data import BASE, JOLPICA_RATE_LIMIT, fetch as ingestion_fetch
-from .transport import ProviderError, cached_request, read_json, request_deadline
+from .transport import ProviderError, cached_request, read_json, request_deadline, revision_key
 
 
 def fetch_live_race(season: int, local_round_no: int, endpoint: str) -> dict | None:
@@ -24,8 +25,10 @@ def load_lap_times_by_driver(
     season: int,
     round_no: int,
     driver_id_to_name: dict[str, str],
-) -> tuple[dict[str, dict[int, float]], int]:
-    lap_times_by_driver: dict[str, dict[int, float]] = {}
+    *,
+    keep_missing: bool = False,
+) -> tuple[dict[str, dict[int, float | None]], int]:
+    lap_times_by_driver: dict[str, dict[int, float | None]] = {}
     max_lap = 0
     live_round = external_round_no(season, round_no)
     if live_round is None:
@@ -60,7 +63,7 @@ def load_lap_times_by_driver(
                 if not driver_name:
                     continue
                 lap_seconds = parse_lap_time_to_seconds(timing.get("time"))
-                if lap_seconds is None:
+                if lap_seconds is None and not keep_missing:
                     continue
                 bucket = lap_times_by_driver.setdefault(driver_name, {})
                 bucket[lap_no] = lap_seconds
@@ -74,13 +77,32 @@ def load_pit_laps_by_driver(
     driver_id_to_name: dict[str, str],
 ) -> dict[str, list[int]]:
     pit_laps_by_driver: dict[str, set[int]] = {}
+    observations, _ = load_pit_observations(season, round_no)
+    for stop in observations:
+        driver_name = driver_id_to_name.get(stop["provider_driver"])
+        if driver_name and stop["lap"] is not None:
+            pit_laps_by_driver.setdefault(driver_name, set()).add(stop["lap"])
+    return {driver: sorted(laps) for driver, laps in pit_laps_by_driver.items()}
+
+
+def load_pit_observations(season, round_no):
     live_round = external_round_no(season, round_no)
     if live_round is None:
-        return {}
+        return [], False
+    store = cache.PIT_OBSERVATIONS_CACHE
+    return store.load(
+        (revision_key(), "jolpica", season, live_round),
+        lambda: _fetch_pit_observations(season, live_round),
+        ttl_for=lambda result: cache.available_ttl(result[0] and result[1], store.ttl),
+    )
+
+
+def _fetch_pit_observations(season, live_round):
+    path = f"{season}/{live_round}/pitstops.json"
     try:
-        first_page = fetch_positions_fast(f"{season}/{live_round}/pitstops.json", limit=100, offset=0)
-    except Exception:
-        return {}
+        first_page = fetch_positions_fast(path, limit=100, offset=0)
+    except (ProviderError, OSError, ValueError):
+        return [], False
 
     first_mr = first_page.get("MRData", {})
     try:
@@ -91,29 +113,21 @@ def load_pit_laps_by_driver(
         limit_rows = 100
 
     all_pages = [first_page]
+    complete = True
     for offset in range(limit_rows, total_rows, limit_rows):
         try:
-            all_pages.append(fetch_positions_fast(f"{season}/{live_round}/pitstops.json", limit=limit_rows, offset=offset))
-        except Exception:
+            all_pages.append(fetch_positions_fast(path, limit=limit_rows, offset=offset))
+        except (ProviderError, OSError, ValueError):
+            complete = False
             break
 
+    rows = []
     for page in all_pages:
         page_races = page.get("MRData", {}).get("RaceTable", {}).get("Races", [])
-        page_payload = page_races[0] if page_races else {}
-        for stop in page_payload.get("PitStops", []):
-            driver_name = driver_id_to_name.get(stop.get("driverId", ""))
-            if not driver_name:
-                continue
-            try:
-                lap_no = int(stop.get("lap", 0))
-            except (TypeError, ValueError):
-                continue
-            if lap_no <= 0:
-                continue
-            bucket = pit_laps_by_driver.setdefault(driver_name, set())
-            bucket.add(lap_no)
-
-    return {driver: sorted(laps) for driver, laps in pit_laps_by_driver.items()}
+        for race in page_races:
+            if str(race.get("season", season)) == str(season) and str(race.get("round", live_round)) == str(live_round):
+                rows.extend(race.get("PitStops", []))
+    return normalize_jolpica_pits(rows), complete and len(rows) >= total_rows
 
 
 def load_official_results_rows(season: int, round_no: int, session_kind: str = "race") -> list[dict]:
@@ -131,6 +145,13 @@ def load_official_results_rows(season: int, round_no: int, session_kind: str = "
     races = payload.get("MRData", {}).get("RaceTable", {}).get("Races", [])
     classification = "SprintResults" if normalized_session == "sprint" else "Results"
     return (races[0] if races else {}).get(classification, [])
+
+
+def shorten_race_results_ttl(season, round_no):
+    live_round = external_round_no(season, round_no)
+    if live_round is not None:
+        key = (revision_key(), (f"{season}/{live_round}/results.json", ""))
+        cache.JOLPICA_CACHE.shorten_ttl(key, cache.NEGATIVE_TTL)
 
 
 def fetch(path: str, **query: str | int) -> dict:

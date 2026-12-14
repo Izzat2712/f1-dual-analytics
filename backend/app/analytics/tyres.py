@@ -76,6 +76,7 @@ def build_driver_strategy(
     lap_times: dict[int, float],
     raw_stints_all: list[dict],
     boundary_source: list[int],
+    *, evidence: dict | None = None,
 ) -> dict | None:
     driver = {
         "driver": result.get("driver"),
@@ -127,6 +128,11 @@ def build_driver_strategy(
         ),
     )
 
+    # Retain the exact record selected for each normalized segment (including clipped bounds).
+    selected = {}
+    if evidence is not None:
+        evidence.update(starts=selected, pit_in=boundary_source)
+
     is_dnf = not is_classified_finisher_status(result.get("status"))
     non_starter = is_non_starter_status(result.get("status"))
     max_lap_from_times = max(lap_times.keys(), default=0)
@@ -160,6 +166,8 @@ def build_driver_strategy(
 
     stints = []
     if early_dnf:
+        if 1 in by_start_lap:
+            selected[1] = by_start_lap[1]
         start_compound = _normalize_compound_label(by_start_lap.get(1, {}).get("compound"))
         stints = [_compute_stint_metrics(1, start_compound, 1, 1, lap_times)]
 
@@ -244,6 +252,7 @@ def build_driver_strategy(
                         )
                     )
                 compound = _normalize_compound_label(stint.get("compound"))
+                selected[start_lap] = stint
                 normalized_ranges.append((stint_index, compound, start_lap, end_lap))
                 cursor = end_lap + 1
 

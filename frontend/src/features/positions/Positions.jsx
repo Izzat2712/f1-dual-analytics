@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { lazy, Suspense, useState, useMemo } from "react";
 import { observation, formatObservation, hasPositionObservations } from "../../shared/observations.js";
 import { positionsAttribution } from "../../shared/attribution.js";
 import { driverCode } from "../../shared/formatting.js";
@@ -6,6 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { queries } from "../../shared/queries.js";
 import { colorForDriver, colorForTeam } from "../../shared/chartColors.js";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { raceControlSessionKey } from "./raceControlDisplay.js";
+
+const RaceControl = lazy(() => import("./RaceControl.jsx"));
+const RaceGaps = lazy(() => import("./RaceGaps.jsx"));
 
 function isClassifiedFinisherStatus(status) {
   const value = String(status || "").trim().toLowerCase();
@@ -86,7 +90,39 @@ function PositionTooltip({
   );
 }
 
-export default function Positions({ active, roundNo, season, race, session: positionsSession }) {
+export default function Positions({ active, ...context }) {
+  const [tab, setTab] = useState("positions");
+  const key = raceControlSessionKey(context);
+  const showRaceControl = active && tab === "race-control";
+
+  return (
+    <section hidden={!active} aria-label="Positions workspace">
+      {active && (
+        <div className="session-tabbar" role="group" aria-label="Positions views" style={{ marginBottom: "0.6rem" }}>
+          <button type="button" aria-pressed={tab === "positions"} className={tab === "positions" ? "active" : ""}
+            onClick={() => setTab("positions")}>Positions</button>
+          <button type="button" aria-pressed={tab === "race-control"} className={tab === "race-control" ? "active" : ""}
+            onClick={() => setTab("race-control")}>Race Control</button>
+          <button type="button" aria-pressed={tab === "race-gaps"} className={tab === "race-gaps" ? "active" : ""}
+            onClick={() => setTab("race-gaps")}>Race Gaps</button>
+        </div>
+      )}
+      <PositionCharts key={key} active={active && tab === "positions"} {...context} />
+      {active && tab === "race-gaps" && (
+        <Suspense fallback={<p role="status">Opening Race Gaps…</p>}>
+          <RaceGaps key={key} {...context} />
+        </Suspense>
+      )}
+      {showRaceControl && (
+        <Suspense fallback={<p role="status">Opening Race Control…</p>}>
+          <RaceControl key={key} {...context} />
+        </Suspense>
+      )}
+    </section>
+  );
+}
+
+function PositionCharts({ active, roundNo, season, race, session: positionsSession }) {
   const [positionsViewTab, setPositionsViewTab] = useState("lap_by_lap");
   const positions = useQuery(queries.positions(season, roundNo, positionsSession, active && positionsViewTab === "lap_by_lap"));
   const positionsData = positions.data;

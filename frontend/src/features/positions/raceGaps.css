@@ -1,0 +1,62 @@
+.rg {
+  background: linear-gradient(135deg, #1a2435, var(--surface-strong) 55%);
+  font-variant-numeric: tabular-nums;
+  min-width: 0;
+}
+.rg h3 { margin: 0; }
+.rg small, .rg details, .rg-key, .rg-axis, .rg-times { color: var(--ink-soft); font-size: .76rem; }
+.rg small { display: block; }
+.rg button { font: inherit; color: inherit; cursor: pointer; background: #ffffff08; border: 1px solid var(--line); border-radius: .4rem; padding: .45rem .65rem; transition: background .15s; }
+.rg button:hover, .rg button[aria-pressed=true] { background: #ffffff1c; }
+.rg button:disabled { opacity: .4; cursor: default; }
+.rg-row, .rg-key, .rg-driver, .rg-seek, .rg-choices { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.rg-row { justify-content: space-between; margin-bottom: .75rem; }
+.rg-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17rem, 26%); gap: 1rem; }
+.rg-main, .rg aside { min-width: 0; background: #090e18a8; padding: .9rem; border: 1px solid var(--line); border-radius: .8rem; }
+.rg header { border-left: 4px solid var(--accent); padding-left: .6rem; }
+.rg-driver strong { font-size: 1.15rem; }
+.rg-driver .avatar-img { height: 3rem; width: 3rem; }
+.rg-big { font-size: clamp(1.5rem, 3vw, 2.35rem); letter-spacing: -.04em; }
+.rg-choices { font-size: .8rem; gap: .2rem; }
+.rg-choices button[aria-pressed=true] { border-color: #99bffe; color: #deedff; }
+.rg-plot { margin: .5rem .65rem 2rem 2.6rem; position: relative; height: clamp(16rem, 28vw, 24rem); cursor: crosshair; touch-action: pan-y; }
+.rg-plot svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+.rg-line { opacity: .35; transition: opacity .15s; cursor: pointer; }
+.rg-line:hover { opacity: 1; stroke-width: 4; }
+.rg-plot i { position: absolute; top: 3%; bottom: 3%; border-left: 1px solid white; pointer-events: none; }
+.rg-plot i::before { content: ""; position: absolute; inset: 0 auto auto -4px; width: 7px; height: 7px; background: white; transform: rotate(45deg); }
+.rg-axis span { position: absolute; right: 101%; transform: translateY(50%); }
+.rg-times { display: flex; justify-content: space-between; margin-inline: -.6rem; }
+.rg-key { margin: .6rem 0; gap: .8rem; }
+.rg-plot + .rg-key span:nth-child(2)::before { content: "━ "; color: var(--accent); }
+.rg-seek input { min-width: 5rem; flex: 1; accent-color: #93c5fd; }
+.rg-seek b { font-size: .83rem; }
+.rg-close { margin: 1rem 0; background: #51efc209; border: 1px solid #51efc230; padding: .8rem; border-radius: .6rem; }
+.rg-close span { color: var(--ink-soft); font-size: .85rem; }
+.rg-close b, .rg-lit { color: #51efc2; }
+.rg-close b { font-size: 1.6rem; }
+.rg-close .rg-help { cursor: help; position: relative; }
+.rg-help [role=tooltip] { display: none; position: absolute; z-index: 1; left: -7rem; bottom: 1.5rem; width: min(15rem, 66vw); padding: .7rem; background: #233145; border-radius: .5rem; font-weight: 400; }
+.rg-help:hover [role=tooltip], .rg-help:focus [role=tooltip] { display: block; }
+.rg-close meter { width: 100%; display: block; }
+.rg-close meter::-webkit-meter-optimum-value { background: #51efc2; }
+.rg-inspect { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem),1fr)); gap: .9rem; font-weight: 600; }
+.rg-inspect small { margin-bottom: .3rem; font-weight: 400; }
+.rg details { line-height: 1.6; }
+.rg summary { cursor: pointer; }
+.rg aside { padding: .55rem; max-height: 60rem; overflow-y: auto; }
+.rg aside button { width: 100%; display: grid; align-items: center; grid-template-columns: 1.3rem 1.8rem 1fr auto; gap: .35rem; text-align: left; padding: .36rem; border: 0; border-left: 3px solid var(--team); border-radius: .2rem; margin-bottom: .22rem; font-size: .8rem; }
+.rg aside button b:last-child { text-align: right; }
+.rg aside .avatar-img { width: 1.8rem; height: 1.8rem; }
+.rg aside small { font-weight: 400; font-size: .69rem; }
+.rg aside button[aria-pressed=true] { box-shadow: inset 0 0 0 1px var(--team); }
+@media (max-width: 960px) {
+  .rg-layout { grid-template-columns: minmax(0, 1fr); }
+  .rg aside { max-height: 25rem; }
+}
+@media (max-width: 620px) {
+  .rg.card, .rg-main { padding: .55rem; }
+  .rg-times span:nth-child(even) { display: none; }
+  .rg-seek b { flex-basis: 100%; text-align: center; }
+  .rg-choices button { padding: .45rem; }
+}

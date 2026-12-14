@@ -9,7 +9,11 @@ from pydantic import BaseModel, Field
 
 from ..core.errors import validate_season
 from ..services.h2h import build_h2h_payload
+from ..services.pit_stops import build_pit_stops
 from ..services.positions import build_round_positions
+from ..services.race_control import build_race_control
+from ..services.race_gaps import build_race_gaps
+from ..services.race_pace import build_race_pace, build_session_insights
 from ..services.seasons import get_driver_result, get_round_payload
 from ..services.telemetry import build_round_telemetry_catalog, build_telemetry_trace
 from ..services.tyres import build_tyre_strategy
@@ -96,14 +100,74 @@ def engineering_positions(
     return build_round_positions(season, round_no, session, persist=False)
 
 
-@router.get("/api/engineering/tyre-strategy/{round_no}")
-def engineering_tyre_strategy(
+@router.get("/api/engineering/race-pace/{round_no}")
+def engineering_race_pace(
+    round_no: int,
+    season: int = Query(2025),
+    session: Literal["race", "sprint"] = Query("race"),
+    policy: Literal["recorded", "timing_only", "representative"] = Query("timing_only"),
+    conditions: Literal["dry", "wet"] | None = None,
+    driver_a: str | None = None,
+    driver_b: str | None = None,
+) -> dict:
+    validate_season(season)
+    return build_race_pace(season, round_no, session, policy, conditions, driver_a, driver_b)
+
+
+@router.get("/api/engineering/race-gaps/{round_no}")
+def engineering_race_gaps(
     round_no: int,
     season: int = Query(2025),
     session: Literal["race", "sprint"] = Query("race"),
 ) -> dict:
     validate_season(season)
-    return build_tyre_strategy(season, round_no, session)
+    return build_race_gaps(season, round_no, session)
+
+
+@router.get("/api/engineering/race-control/{round_no}")
+def engineering_race_control(
+    round_no: int,
+    season: int = Query(2025),
+    session: Literal["race", "sprint"] = Query("race"),
+) -> dict:
+    validate_season(season)
+    return build_race_control(season, round_no, session)
+
+
+@router.get("/api/engineering/session-insights/{round_no}")
+def engineering_session_insights(
+    round_no: int,
+    season: int = Query(2025),
+    session: Literal["race", "sprint"] = Query("race"),
+    policy: Literal["recorded", "timing_only", "representative"] = Query("timing_only"),
+    conditions: Literal["dry", "wet"] | None = None,
+) -> dict:
+    validate_season(season)
+    return build_session_insights(season, round_no, session, policy, conditions)
+
+
+@router.get("/api/engineering/pit-stops/{round_no}")
+def engineering_pit_stops(
+    round_no: int,
+    season: int = Query(2025),
+    session: Literal["race", "sprint"] = Query("race"),
+) -> dict:
+    validate_season(season)
+    return build_pit_stops(season, round_no, session)
+
+
+@router.get("/api/engineering/tyre-strategy/{round_no}")
+def engineering_tyre_strategy(
+    round_no: int,
+    season: int = Query(2025),
+    session: Literal["race", "sprint"] = Query("race"),
+    performance: bool = Query(False),
+    policy: Literal["recorded", "timing_only", "clean_stint"] | None = Query(None),
+    conditions: Literal["wet", "dry"] | None = Query(None),
+) -> dict:
+    validate_season(season)
+    return build_tyre_strategy(season, round_no, session, performance=performance,
+                               policy=policy, conditions=conditions)
 
 
 @router.get("/api/engineering/h2h/{round_no}")

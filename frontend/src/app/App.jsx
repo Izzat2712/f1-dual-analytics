@@ -23,9 +23,11 @@ function LinkedinIcon() {
 
 export default function App() {
   const [selection, setSelection] = useState(() => readSelection(window.location.search));
+  const [formTab, setFormTab] = useState("recent");
+  const [championshipTab, setChampionshipTab] = useState("standings");
   const { mode } = selection;
   const workspace = selection.workspaces[mode];
-  const activity = workspaceActivity(mode, workspace);
+  const activity = workspaceActivity(mode, workspace, formTab, championshipTab);
   const seasonsQuery = useQuery(queries.seasons());
   const seasons = seasonsQuery.data?.seasons || [];
   const latestSeason = resolveSeason(null, seasons, seasonsQuery.isPending);
@@ -181,6 +183,8 @@ export default function App() {
           ...current, workspaces: { ...current.workspaces, [current.mode]: id },
         }))} />
         <CasualPanel key={season} activity={activity} overview={overview} race={race} roundsSummary={roundsSummary}
+          formTab={formTab} onFormTabChange={setFormTab}
+          championshipTab={championshipTab} onChampionshipTabChange={setChampionshipTab}
           roundNo={roundNo} season={season} session={session} sprintAvailable={sprintAvailable} />
         <EngineeringPanel activity={activity} roundNo={roundNo} season={season} race={race} session={session}
           selection={selection} setSelection={setSelection} />

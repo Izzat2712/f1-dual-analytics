@@ -6,6 +6,7 @@ from ..core.config import is_cancelled_round
 from ..core.errors import validate_season
 from ..season_data import SUPPORTED_SEASONS
 from ..services.schedule import get_round_session_schedule, get_season_session_schedule
+from ..services.season_comparisons import get_season_reliability, get_season_teammates
 from ..services.seasons import get_round_payload, get_season_data
 
 router = APIRouter()
@@ -14,6 +15,16 @@ router = APIRouter()
 @router.get("/api/casual/seasons")
 def casual_seasons() -> dict:
     return {"seasons": SUPPORTED_SEASONS}
+
+
+@router.get("/api/casual/teammates")
+def casual_teammates(season: int = Query(2025)) -> dict:
+    return get_season_teammates(season)
+
+
+@router.get("/api/casual/reliability")
+def casual_reliability(season: int = Query(2025)) -> dict:
+    return get_season_reliability(season)
 
 
 @router.get("/api/casual/overview")

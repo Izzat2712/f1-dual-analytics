@@ -1,24 +1,47 @@
-import React, { useRef, useState } from "react";
+import React, { lazy, Suspense, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { queries } from "../../shared/queries.js";
 import { driverCode, formatMetricSeconds } from "../../shared/formatting.js";
 import { formatObservation } from "../../shared/observations.js";
 import { sourceLabel, tyreStintDetails } from "../../shared/attribution.js";
+import { colorForCompound, tyreSessionKey } from "./tyreStrategyDisplay.js";
 
-const TYRE_COMPOUND_COLORS = {
-  SOFT: "#ef4444",
-  MEDIUM: "#facc15",
-  HARD: "#e5e7eb",
-  INTERMEDIATE: "#22c55e",
-  WET: "#3b82f6",
-  UNKNOWN: "#64748b",
-};
+const TyrePerformance = lazy(() => import("./TyrePerformance.jsx"));
+const PitStops = lazy(() => import("./PitStops.jsx"));
 
-function colorForCompound(compound) {
-  return TYRE_COMPOUND_COLORS[String(compound || "").toUpperCase()] || TYRE_COMPOUND_COLORS.UNKNOWN;
+export default function TyreStrategy({ active, ...context }) {
+  const [tab, setTab] = useState("strategy");
+  const showPerformance = active && tab === "performance";
+  const showPitStops = active && tab === "pit-stops";
+
+  return (
+    <section hidden={!active} aria-label="Tyre Strategy workspace">
+      {active && (
+        <div className="session-tabbar" role="group" aria-label="Tyre Strategy views" style={{ marginBottom: "0.6rem" }}>
+          <button type="button" className={tab === "strategy" ? "active" : ""} aria-pressed={tab === "strategy"}
+            onClick={() => setTab("strategy")}>Strategy</button>
+          <button type="button" className={tab === "performance" ? "active" : ""} aria-pressed={tab === "performance"}
+            onClick={() => setTab("performance")}>Performance</button>
+          <button type="button" className={tab === "pit-stops" ? "active" : ""} aria-pressed={tab === "pit-stops"}
+            onClick={() => setTab("pit-stops")}>Pit Stops</button>
+        </div>
+      )}
+      <StrategyTimeline active={active && tab === "strategy"} {...context} />
+      {showPerformance && (
+        <Suspense fallback={<p role="status">Opening Tyre Performance…</p>}>
+          <TyrePerformance key={tyreSessionKey(context)} {...context} />
+        </Suspense>
+      )}
+      {showPitStops && (
+        <Suspense fallback={<p role="status">Opening Pit Stops…</p>}>
+          <PitStops key={tyreSessionKey(context)} active={showPitStops} {...context} />
+        </Suspense>
+      )}
+    </section>
+  );
 }
 
-export default function TyreStrategy({ active, roundNo, season, session: tyreStrategySession }) {
+function StrategyTimeline({ active, roundNo, season, session: tyreStrategySession }) {
   const [hoveredTyreStint, setHoveredTyreStint] = useState(null);
   const [selectedTyreStint, setSelectedTyreStint] = useState(null);
   const stintButton = useRef(null);
