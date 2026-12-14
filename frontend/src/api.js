@@ -117,14 +117,46 @@ export function getEngineeringTelemetryCatalog(roundNo, season, session = "race"
   return request(`${API_BASE}/api/engineering/telemetry/${roundNo}?season=${season}&session=${encodeURIComponent(session)}`, signal);
 }
 
-export function getEngineeringTelemetryTrace(roundNo, season, driver, lap = "fastest", session = "race", signal) {
+export async function getEngineeringTelemetryComparison(round, season, session, a, b, signal) {
+  const params = new URLSearchParams({
+    season, session, driver_a: a.driver, lap_a: a.lap, driver_b: b.driver, lap_b: b.lap,
+  });
+  try {
+    return await request(`${API_BASE}/api/engineering/telemetry/${round}/compare?${params}`, signal);
+  } catch (error) {
+    if (error.status === 404) return { available: false, reason: "comparison_not_found" };
+    throw error;
+  }
+}
+
+export function getEngineeringTelemetryTrace(roundNo, season, driver, lap = "fastest", session = "race", signal,
+  representation = "analytical") {
   const query = new URLSearchParams({
     season: String(season),
     driver: String(driver || ""),
     lap: String(lap || "fastest"),
+    representation,
     session: String(session || "race"),
   });
   return request(`${API_BASE}/api/engineering/telemetry/${roundNo}/trace?${query.toString()}`, signal);
+}
+
+export async function getEngineeringTelemetryChannels(round, season, driver, lap, session, signal) {
+  return optionalTrace(round, season, driver, lap, session, signal, "channels");
+}
+
+export async function getEngineeringTelemetrySpatial(round, season, driver, lap, session, signal) {
+  return optionalTrace(round, season, driver, lap, session, signal, "spatial");
+}
+
+async function optionalTrace(round, season, driver, lap, session, signal, representation) {
+  try {
+    const data = await getEngineeringTelemetryTrace(round, season, driver, lap, session, signal, representation);
+    if (data?.representation === representation) return data;
+  } catch (error) {
+    if (![404, 422].includes(error.status)) throw error;
+  }
+  return { available: false, reason: `${representation}_unavailable` };
 }
 
 export function getEngineeringQualiSimulator(roundNo, season, simulations = 5000, chaos = 0, formBias = 0, signal) {

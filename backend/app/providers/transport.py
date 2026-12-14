@@ -60,7 +60,7 @@ def request_deadline(seconds: float) -> float:
     return min(active.deadline, deadline) if active else deadline
 
 
-def read_json(open_url, request, *, limiter, deadline, timeout, attempts):
+def read_json(open_url, request, *, limiter, deadline, timeout, attempts, max_bytes=None):
     for attempt in range(attempts):
         try:
             limiter.acquire(deadline)
@@ -71,7 +71,14 @@ def read_json(open_url, request, *, limiter, deadline, timeout, attempts):
             raise ProviderError("request budget exhausted")
         try:
             with open_url(request, timeout=min(timeout, remaining)) as response:
-                return json.load(response)
+                if max_bytes is None:
+                    return json.load(response)
+                body = response.read(max_bytes + 1)
+                if len(body) > max_bytes:
+                    raise ProviderError("response too large")
+                return json.loads(body)
+        except ProviderError:
+            raise
         except HTTPError as exc:
             status = exc.code
             header = exc.headers.get("Retry-After") if exc.headers else None

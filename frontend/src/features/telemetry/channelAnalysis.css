@@ -1,0 +1,92 @@
+﻿.channel-analysis {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+.channel-tabs, .channel-event-controls, .channel-exposure-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+.channel-tabs button[aria-pressed="true"], .channel-event-controls button[aria-pressed="true"] {
+  border-color: #93dfff;
+  background: #18364c;
+}
+.channel-lanes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+.channel-lane {
+  display: grid;
+  min-width: 0;
+  gap: .7rem;
+  padding: 1rem;
+  border: 1px solid #30425a;
+  border-top: 3px solid var(--trace-color);
+  border-radius: .65rem;
+  background: #101a2b;
+}
+.channel-lane[data-side="b"] { border-top-style: dashed; }
+.channel-lane h4, .channel-inspector h4, .channel-lane p, .channel-inspector p { margin: 0; }
+.channel-coverage { display: flex; align-items: center; gap: .4rem; }
+.channel-metric { display: grid; gap: .25rem; }
+.channel-metric strong {
+  font-size: clamp(1.8rem, 5vw, 3rem);
+  font-variant-numeric: tabular-nums;
+  color: var(--trace-color);
+  line-height: 1;
+}
+.channel-metric .info-icon-btn { margin-inline-start: .4rem; }
+.channel-exposure, .channel-gear-bar {
+  display: flex;
+  overflow: hidden;
+  border-radius: .25rem;
+  background: #26364e;
+  min-height: .65rem;
+}
+.channel-exposure { min-height: 1.15rem; }
+.channel-analysis [data-phase="full"] { --phase: #70e5ba; }
+.channel-analysis [data-phase="partial"] { --phase: #73adff; }
+.channel-analysis [data-phase="off"] { --phase: #9c9fb7; }
+.channel-exposure span { background: var(--phase); }
+.channel-exposure-labels span {
+  border-inline-start: 3px solid var(--phase);
+  padding-inline-start: .4rem;
+}
+.channel-gears { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.channel-gears li {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 3.5rem minmax(2rem, 1fr) minmax(7rem, auto);
+  gap: .5rem;
+  font-size: .85rem;
+  font-variant-numeric: tabular-nums;
+}
+.channel-gear-bar i { background: var(--trace-color); }
+.channel-timeline {
+  width: 100%;
+  display: block;
+  padding: .3rem 0;
+  border: 1px solid #425471;
+  border-radius: .25rem;
+  background: #19283f;
+  cursor: pointer;
+}
+.channel-timeline svg { display: block; width: 100%; height: 1.7rem; overflow: visible; }
+.channel-timeline path { stroke: var(--trace-color); stroke-width: 5px; fill: none; vector-effect: non-scaling-stroke; }
+.channel-timeline path.channel-partial { stroke-dasharray: 4 3; opacity: .75; }
+.channel-timeline line { stroke: white; stroke-width: 2px; vector-effect: non-scaling-stroke; }
+.channel-axis { display: flex; justify-content: space-between; margin: .25rem 0 .55rem; }
+.channel-inspector {
+  display: grid;
+  justify-items: start;
+  gap: .55rem;
+  padding: 1rem;
+  border: 1px solid #425471;
+  border-radius: .65rem;
+  overflow-wrap: anywhere;
+}
+.channel-analysis button:focus-visible { outline: 2px solid #e4eaf5; outline-offset: 2px; }

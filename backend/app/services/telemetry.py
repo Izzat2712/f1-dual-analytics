@@ -1,20 +1,29 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import timedelta, timezone
+from threading import BoundedSemaphore
+import time
 
 from fastapi import HTTPException
 
+from .race_pace import provider_lap
+from ..analytics.eligibility import evaluate_laps
 from ..analytics.drivers import (
-    driver_code_from_name,
     resolve_driver_selection,
     normalize_driver_label,
 )
 from ..analytics.telemetry import (
+    analytical_trace,
+    MAX_GAP_S,
+    CHANNELS,
     downsample_rows,
     to_float_or_none,
     metric_stats,
     normalize_car_samples,
 )
+from ..analytics.telemetry_comparison import compare_traces
+from ..analytics.telemetry_windows import window_analysis
+from ..analytics.telemetry_spatial import normalize_locations, spatial_analysis
 from ..analytics.timing import (
     build_normalized_lap_times_lookup,
     count_lap_time_matches,
@@ -22,9 +31,12 @@ from ..analytics.timing import (
     format_lap_time,
     parse_iso8601,
 )
-from ..core import cache
+from ..core import cache, config
+from ..core.identity import (
+    CircuitIdentity, DriverIdentity, MeetingIdentity, SessionEntry, SessionIdentity, resolve_session_entry,
+)
 from ..providers import jolpica, openf1
-from ..providers.transport import ProviderError, request_scope
+from ..providers.transport import ProviderError, request_scope, request_deadline
 from ..season_data import map_driver, normalize_constructor_name
 from ..services.seasons import get_round_payload
 
@@ -35,14 +47,21 @@ def build_round_telemetry_catalog(season: int, round_no: int, session_kind: str 
         normalized_session = "race"
 
     with request_scope(season) as revision:
-        return cache.TELEMETRY_CATALOG_CACHE.load(
-            (season, round_no, normalized_session, revision),
-            lambda: _fetch_telemetry_catalog(season, round_no, normalized_session),
-            ttl_for=lambda payload: cache.available_ttl(
-                payload["drivers"] and all(driver["laps"] for driver in payload["drivers"]),
-                cache.TELEMETRY_CATALOG_CACHE.ttl,
-            ),
-        )
+        remaining = request_deadline(22) - time.monotonic()
+        try:
+            if remaining <= 0:
+                raise TimeoutError
+            return cache.TELEMETRY_CATALOG_CACHE.load(
+                (season, round_no, normalized_session, revision),
+                lambda: _fetch_telemetry_catalog(season, round_no, normalized_session),
+                ttl_for=lambda payload: cache.available_ttl(
+                    payload["drivers"] and all(driver["laps"] for driver in payload["drivers"]),
+                    cache.TELEMETRY_CATALOG_CACHE.ttl,
+                ),
+                wait_timeout=remaining,
+            )
+        except TimeoutError:
+            raise HTTPException(status_code=504, detail="Telemetry catalog request budget exhausted.") from None
 
 
 def _fetch_telemetry_catalog(season, round_no, normalized_session):
@@ -191,51 +210,45 @@ def _fetch_telemetry_catalog(season, round_no, normalized_session):
     return payload
 
 
-def _build_openf1_telemetry_trace(
-    season: int,
-    round_payload: dict,
-    session_kind: str,
-    driver_name: str,
-    requested_lap: str,
-) -> dict | None:
-    normalized_session = str(session_kind or "race").strip().lower()
-    if normalized_session not in {"race", "sprint"}:
-        normalized_session = "race"
+_TRACE_SLOTS = BoundedSemaphore(2)
+MAX_OBSERVATIONS = 2000
 
-    openf1_session_name = "Sprint" if normalized_session == "sprint" else "Race"
-    openf1_session = openf1.pick_openf1_session(season, round_payload, openf1_session_name)
-    if not openf1_session or not openf1_session.get("session_key"):
+
+def _utc(value):
+    ts = parse_iso8601(value)
+    return ts.astimezone(timezone.utc) if ts and ts.tzinfo else None
+
+
+def _matches(row, session_key, number):
+    return (str(row.get("session_key", session_key)) == str(session_key)
+            and str(row.get("driver_number")) == str(number))
+
+
+def _resolve_window(season, round_no, round_payload, session_kind, driver_name, requested_lap):
+    session_name = "Sprint" if session_kind == "sprint" else "Race"
+    session = openf1.pick_openf1_session(season, round_payload, session_name)
+    if not session:
         return None
-
-    session_key = int(openf1_session["session_key"])
-    openf1_drivers = openf1.fetch_openf1("drivers", session_key=session_key)
-    number_by_name: dict[str, int] = {}
-    number_by_code: dict[str, int] = {}
-    team_by_number: dict[int, str] = {}
-    for item in openf1_drivers:
-        raw_number = item.get("driver_number")
-        try:
-            number = int(raw_number)
-        except (TypeError, ValueError):
-            continue
-        full_name = str(item.get("full_name", "")).strip()
-        acronym = str(item.get("name_acronym", "")).strip().upper()
-        if full_name:
-            number_by_name[normalize_driver_label(full_name)] = number
-        if acronym:
-            number_by_code[acronym] = number
-        team_name = str(item.get("team_name", "")).strip()
-        if team_name:
-            team_by_number[number] = team_name
-
-    normalized_driver = normalize_driver_label(driver_name)
-    driver_number = number_by_name.get(normalized_driver)
-    if driver_number is None:
-        code = driver_code_from_name(driver_name)
-        driver_number = number_by_code.get(code)
-    if driver_number is None:
+    session_key = int(session["session_key"])
+    drivers = [row for row in openf1.fetch_openf1("drivers", session_key=session_key)
+               if str(row.get("session_key", session_key)) == str(session_key)]
+    meeting = MeetingIdentity(season, round_no, parse_iso8601(round_payload["date"]).date(),
+                              CircuitIdentity(""), (round_payload.get("track") or {}).get("locality"))
+    identity = SessionIdentity(meeting, session_kind, parse_iso8601(session["date_start"]).date())
+    entries = [
+        SessionEntry(identity.session_id, DriverIdentity(str(row["driver_number"]), row["full_name"]),
+                     car_number=int(row["driver_number"]))
+        for row in drivers if row.get("full_name") and str(row.get("driver_number")).isdigit()
+    ]
+    entry = resolve_session_entry(identity, entries, display_name=driver_name)
+    if not entry or not entry.car_number:
+        openf1.shorten_driver_lookup_ttl(session_key)
         return None
-
+    driver_number = entry.car_number
+    matches = [row for row in drivers if _matches(row, session_key, driver_number)]
+    if len(matches) != 1:
+        openf1.shorten_driver_lookup_ttl(session_key)
+        return None
     raw_laps = openf1.fetch_openf1(
         "laps",
         session_key=session_key,
@@ -243,19 +256,32 @@ def _build_openf1_telemetry_trace(
         timeout_s=6,
         max_attempts=2,
     )
+    window = _lap_window(raw_laps, session_key, driver_number, requested_lap, session_kind)
+    if not window or not window.get("start"):
+        openf1.shorten_lap_lookup_ttl(session_key, driver_number)
+        if not window:
+            return None
+    return {**window, "team": matches[0].get("team_name"), "meeting_key": session.get("meeting_key")}
+
+
+def _lap_window(raw_laps, session_key, driver_number, requested_lap, session_kind):
     lap_rows: list[dict] = []
     for row in raw_laps:
-        try:
-            lap_no = int(row.get("lap_number", 0) or 0)
-        except (TypeError, ValueError):
+        if not _matches(row, session_key, driver_number):
             continue
+        raw_number = row.get("lap_number")
+        if isinstance(raw_number, bool) or not str(raw_number).isdigit():
+            continue
+        lap_no = int(raw_number)
         if lap_no <= 0:
             continue
         lap_rows.append(
             {
                 "lap_number": lap_no,
-                "lap_duration": to_float_or_none(row.get("lap_duration")),
-                "date_start": parse_iso8601(row.get("date_start")),
+                "observation": provider_lap(row, lap_no, session_kind),
+                "lap_duration": None if isinstance(row.get("lap_duration"), bool) else to_float_or_none(row.get("lap_duration")),
+                "date_start": _utc(row.get("date_start")),
+                "sectors": tuple(row.get(f"duration_sector_{i}") for i in (1, 2, 3)),
             }
         )
     if not lap_rows:
@@ -288,69 +314,170 @@ def _build_openf1_telemetry_trace(
         if selected_lap not in available_laps:
             return None
 
-    selected_row = next((item for item in lap_rows if int(item["lap_number"]) == selected_lap), None)
-    if selected_row is None:
+    selected = [row for row in lap_rows if row["lap_number"] == selected_lap]
+    following = [row for row in lap_rows if row["lap_number"] == selected_lap + 1]
+    if len(selected) != 1:
         return None
-
-    lap_start = selected_row.get("date_start")
-    if lap_start is None:
-        return None
-    lap_duration = selected_row.get("lap_duration")
-    if lap_duration is not None and lap_duration > 0:
-        lap_end = lap_start + timedelta(seconds=lap_duration)
-        window_source = "lap_duration"
-    else:
-        lap_end = next((item["date_start"] for item in lap_rows if item["lap_number"] == selected_lap + 1), None)
-        if lap_end is None or lap_end <= lap_start:
-            return None
-        window_source = "next_lap_start"
-
-    car_query = {
-        "session_key": session_key,
-        "driver_number": driver_number,
-        "date>": lap_start.isoformat(),
-        "date<": lap_end.isoformat(),
+    row = selected[0]
+    start = row["date_start"]
+    next_start = following[0]["date_start"] if following else None
+    duration = row["lap_duration"]
+    observation = row["observation"]
+    if any(item["observation"].get("pit_out") is True for item in following):
+        observation["pit_in"] = True
+    evidence = {
+        "session_key": session_key, "driver_number": driver_number, "selected_lap": selected_lap,
+        "recorded_lap_s": duration if duration and duration > 0 else None,
+        "sectors": row["sectors"],
+        "pit": observation.get("pit_out") is True or observation.get("pit_in") is True,
     }
-
-    raw_car = openf1.fetch_openf1("car_data", timeout_s=6, max_attempts=2, **car_query)
-    car_samples: list[tuple[datetime, dict]] = []
-    for row in raw_car:
-        ts = parse_iso8601(row.get("date"))
-        if ts is None:
-            continue
-        car_samples.append((ts, row))
-    car_samples.sort(key=lambda item: item[0])
-    if not car_samples:
-        return None
-
-    scoped = [row for ts, row in car_samples if lap_start <= ts < lap_end]
-    if not scoped:
-        return None
-
-    rows = normalize_car_samples(scoped, season)
-
+    evidence["eligibility"] = {
+        "timing_only": bool(evaluate_laps([observation], "timing_only")["included"]),
+        "representative": bool(evaluate_laps([observation], "representative")["included"]),
+        "conditions": observation.get("conditions"),
+    }
+    if len(following) > 1 or start is None or (next_start and next_start <= start):
+        return evidence
+    timed_end = start + timedelta(seconds=duration) if duration and duration > 0 else None
+    end = min((ts for ts in (timed_end, next_start) if ts), default=None)
+    if not end or end <= start:
+        return evidence
     return {
-        "team": team_by_number.get(driver_number),
-        "selected_lap": selected_lap,
-        "available_laps": available_laps,
-        "fastest_lap": fastest_lap,
-        "samples": downsample_rows(rows),
-        "stats": {channel: metric_stats(rows, channel) for channel in ("speed", "gear", "throttle", "brake", "rpm", "drs")},
-        "original_samples": len(rows),
-        "window_source": window_source,
+        **evidence,
+        "available_laps": available_laps, "fastest_lap": fastest_lap,
+        "start": start, "end": end,
+        "window_source": "lap_duration" if end == timed_end else "next_lap_start",
+        "timing_conflict": bool(timed_end and next_start and abs((timed_end-next_start).total_seconds()) > MAX_GAP_S),
     }
 
 
-def build_telemetry_trace(season: int, round_no: int, session: str, driver: str, lap: str) -> dict:
+def _load_native(season, window):
+    session_key, number = window["session_key"], window["driver_number"]
+    start, end = window["start"], window["end"]
+    pad = timedelta(seconds=MAX_GAP_S)
+    raw = openf1.fetch_openf1(
+        "car_data", session_key=session_key, driver_number=number, timeout_s=6, max_attempts=2,
+        **{"date>": (start-pad).isoformat(), "date<": (end+pad).isoformat()},
+    )
+    if len(raw) > MAX_OBSERVATIONS:
+        return None
+    scoped = []
+    for row in raw:
+        if (_matches(row, session_key, number)
+                and str(row.get("lap_number", window["selected_lap"])) == str(window["selected_lap"])):
+            ts = _utc(row.get("date"))
+            if ts and start-pad <= ts <= end+pad:
+                scoped.append((ts, row))
+    if not any(start <= ts < end for ts, _ in scoped):
+        return None
+    scoped.sort(key=lambda item: item[0])
+    rows = normalize_car_samples([row for _, row in scoped], season)
+    return [(ts, row) for (ts, _), row in zip(scoped, rows)]
+
+
+def _load_locations(window):
+    start, end = window["start"], window["end"]
+    session, number = window["session_key"], window["driver_number"]
+    meeting = window["meeting_key"]
+    raw = openf1.fetch_openf1(
+        "location", session_key=session, driver_number=number, timeout_s=6, max_attempts=2,
+        **{"date>": start.isoformat(), "date<": end.isoformat()},
+    )
+    if len(raw) > MAX_OBSERVATIONS:
+        return None
+    scoped = []
+    for row in raw:
+        if row.get("session_key") is None or not _matches(row, session, number):
+            continue
+        if meeting is not None and str(row.get("meeting_key", meeting)) != str(meeting):
+            continue
+        if str(row.get("lap_number", window["selected_lap"])) != str(window["selected_lap"]):
+            continue
+        ts = _utc(row.get("date"))
+        if ts and start <= ts < end:
+            scoped.append(((ts - start).total_seconds(), row))
+    return normalize_locations(scoped)
+
+
+def _cached(store, key, loader):
+    # Wrap misses so TTLCache can distinguish a negative entry from no entry.
+    def load():
+        try:
+            return (loader(),)
+        except (ProviderError, ValueError, TypeError, KeyError, OverflowError):
+            return (None,)
+
+    def freshness(result):
+        value = result[0]
+        if store is cache.TELEMETRY_WINDOW_CACHE and value:
+            value = value.get("start")
+        return cache.available_ttl(value, store.ttl)
+
+    return store.load(key, load, ttl_for=freshness,
+                      wait_timeout=max(0, request_deadline(22) - time.monotonic()))[0]
+
+
+def _selected_trace(season, round_no, session, revision, driver, requested, representation):
+    base = (season, round_no, session, revision)
+    window = _cached(
+        cache.TELEMETRY_WINDOW_CACHE, (*base, driver, requested),
+        lambda: _resolve_window(season, round_no, get_round_payload(season, round_no), session, driver, requested),
+    )
+    if not window:
+        return None
+    if not window.get("start"):
+        return window if representation == "channels" else None
+    selection = (window["session_key"], window["driver_number"], window["selected_lap"],
+                 window["start"], window["end"])
+    native = _cached(cache.TELEMETRY_TRACE_CACHE, (*base, "normalized_car_v1", *selection),
+                     lambda: _load_native(season, window))
+    if representation == "spatial":
+        locations = _cached(cache.TELEMETRY_SPATIAL_CACHE, (*base, "location_v1", *selection, window["meeting_key"]),
+                            lambda: _load_locations(window))
+        car = analytical_trace(native, window, include_context=True) if native else {}
+        return {**window, **car, "locations": locations}
+    if not native:
+        return window
+    if representation != "legacy":
+        return {**window, **analytical_trace(native, window, include_context=representation == "channels")}
+    rows = [row for ts, row in native if window["start"] <= ts < window["end"]]
+    # Legacy progress and statistics count duplicate native rows, excluding boundary context.
+    samples = []
+    for row in downsample_rows(rows):
+        index = row["sample"] - rows[0]["sample"]
+        progress = round(100 * index / max(1, len(rows) - 1), 2)
+        samples.append(dict(row, sample=index + 1, sample_progress_pct=progress, distance_pct=progress))
+    return {**window, "samples": samples, "original_samples": len(rows),
+            "stats": {key: metric_stats(rows, key) for key in CHANNELS}}
+
+
+def build_telemetry_trace(season: int, round_no: int, session: str, driver: str, lap: str,
+                          representation: str = "legacy") -> dict:
+    if representation == "spatial" and not config.OPENF1_SPATIAL_ENABLED:
+        return {"season": season, "round": round_no, "session": session, "race": None,
+                "representation": representation, **spatial_analysis({"driver": driver, "requested": lap}, disabled=True)}
     with request_scope(season) as revision:
-        return _build_telemetry_trace(season, round_no, session, driver, lap, revision)
+        return _build_telemetry_trace(season, round_no, session, driver, lap, revision, representation)
 
 
-def _build_telemetry_trace(season, round_no, session, driver, lap, revision):
-    catalog = build_round_telemetry_catalog(season, round_no, session)
+def build_telemetry_comparison(season, round_no, session, driver_a, driver_b, lap_a, lap_b):
+    with request_scope(season) as revision:
+        catalog = build_round_telemetry_catalog(season, round_no, session)
+
+        def select(driver, lap):
+            name, entry, trace = _selection(season, round_no, session, driver, lap, revision, catalog, "analytical")
+            return {**(trace or {}), "driver": name, "requested": lap,
+                    "team": (trace or {}).get("team") or entry.get("team")}
+
+        return {"season": season, "round": round_no, "race": catalog.get("race"), "session": session,
+                **compare_traces(select(driver_a, lap_a), select(driver_b, lap_b), season)}
+
+
+def _selection(season, round_no, session, driver, lap, revision, catalog, representation):
     available_drivers = [item.get("driver") for item in catalog.get("drivers", []) if item.get("driver")]
     resolved_driver = resolve_driver_selection(driver, available_drivers)
-    if not resolved_driver:
+    if not resolved_driver or sum(normalize_driver_label(name) == normalize_driver_label(resolved_driver)
+                                  for name in available_drivers) != 1:
         raise HTTPException(status_code=404, detail="Driver not found for telemetry selection.")
 
     driver_entry = next(
@@ -360,33 +487,41 @@ def _build_telemetry_trace(season, round_no, session, driver, lap, revision):
     if not driver_entry:
         raise HTTPException(status_code=404, detail="Telemetry driver payload unavailable.")
 
-    available_laps = [int(x) for x in driver_entry.get("laps", []) if isinstance(x, int) and int(x) > 0]
-
-    round_payload = get_round_payload(season, round_no)
     requested_lap = str(lap or "").strip().lower()
-    if requested_lap not in {"fastest", "fast"}:
+    if requested_lap in {"fastest", "fast"}:
+        requested_lap = "fastest"
+    else:
         try:
-            int(lap)
+            requested_lap = str(int(lap))
         except (TypeError, ValueError):
             raise HTTPException(status_code=400, detail="Lap must be a number or 'fastest'.")
 
-    def load():
+    openf1_trace = None
+    if _TRACE_SLOTS.acquire(timeout=max(0, request_deadline(22) - time.monotonic())):
         try:
-            return _build_openf1_telemetry_trace(
-                season=season,
-                round_payload=round_payload,
-                session_kind=session,
-                driver_name=resolved_driver,
-                requested_lap=lap,
-            )
-        except Exception:
-            return None
+            openf1_trace = _selected_trace(season, round_no, session, revision, resolved_driver,
+                                           requested_lap, representation)
+        except TimeoutError:
+            pass
+        finally:
+            _TRACE_SLOTS.release()
+    return resolved_driver, driver_entry, openf1_trace
 
-    (openf1_trace,) = cache.TELEMETRY_TRACE_CACHE.load(
-        (season, round_no, session, resolved_driver, requested_lap, revision),
-        lambda: (load(),),
-        ttl_for=lambda result: cache.available_ttl(result[0], cache.TELEMETRY_TRACE_CACHE.ttl),
-    )
+
+def _build_telemetry_trace(season, round_no, session, driver, lap, revision, representation):
+    catalog = build_round_telemetry_catalog(season, round_no, session)
+    analytical = representation == "analytical"
+    resolved_driver, driver_entry, openf1_trace = _selection(
+        season, round_no, session, driver, lap, revision, catalog, representation)
+    if representation in ("channels", "spatial"):
+        trace = openf1_trace or {}
+        analyze = spatial_analysis if representation == "spatial" else window_analysis
+        return {"season": season, "round": round_no, "session": session, "race": catalog.get("race"),
+                "representation": representation, **analyze({
+                    **trace, "driver": resolved_driver, "requested": lap,
+                    "team": trace.get("team") or driver_entry.get("team"),
+                })}
+    available_laps = [int(x) for x in driver_entry.get("laps", []) if isinstance(x, int) and int(x) > 0]
     notes: list[str] = []
 
     if openf1_trace and openf1_trace.get("samples"):
@@ -426,9 +561,10 @@ def _build_telemetry_trace(season, round_no, session, driver, lap, revision):
                 "drs": {"min": None, "max": None, "avg": None},
             },
             "samples": [],
+            **({"representation": "analytical", "coordinates": {}, "coverage": None} if analytical else {}),
         }
 
-    return {
+    response = {
         "season": season,
         "round": round_no,
         "race": catalog.get("race"),
@@ -447,12 +583,17 @@ def _build_telemetry_trace(season, round_no, session, driver, lap, revision):
             "available_laps": response_available_laps,
         },
         "stats": openf1_trace["stats"],
-        "axis": "sample_progress_pct",
-        "quality": {
+        "samples": samples,
+    }
+    if analytical:
+        response.update(representation="analytical")
+        for key in ("session_key", "driver_number", "coordinates", "coverage", "boundaries", "provenance"):
+            response[key] = openf1_trace[key]
+    else:
+        response.update(axis="sample_progress_pct", quality={
             "window_source": openf1_trace["window_source"],
             "original_samples": openf1_trace["original_samples"],
             "downsampled": len(samples) < openf1_trace["original_samples"],
             "channel_fill": "none",
-        },
-        "samples": samples,
-    }
+        })
+    return response

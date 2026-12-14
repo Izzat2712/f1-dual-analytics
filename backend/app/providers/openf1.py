@@ -8,7 +8,7 @@ from urllib.request import Request, urlopen
 from ..analytics.drivers import normalize_driver_label
 from ..analytics.pit_stops import normalize_openf1_pits
 from ..analytics.timing import parse_iso8601
-from ..core import cache
+from ..core import cache, config
 from ..core.rate_limit import RateLimit
 from ..core.config import (
     OPENF1_ACCESS_TOKEN,
@@ -84,6 +84,13 @@ def fetch_openf1(
         attempts = min(attempts, 2)
         deadline = request_deadline(8)
 
+    if path == "location" and (
+        not config.OPENF1_SPATIAL_ENABLED or ingestion
+        or not all(query.get(k) for k in ("session_key", "driver_number", "date>", "date<"))
+    ):
+        raise ProviderError("selected location unavailable")
+    selected = path in ("car_data", "location") and "date>" in query and "date<" in query
+
     def load():
         def get(token, tries):
             headers = {"accept": "application/json"}
@@ -92,6 +99,7 @@ def fetch_openf1(
             return read_json(
                 urlopen, Request(url, headers=headers), limiter=_RATE_LIMIT,
                 deadline=deadline, timeout=timeout, attempts=tries,
+                max_bytes=1024 * 1024 if selected else None,
             )
 
         token = get_openf1_access_token(deadline)
@@ -105,8 +113,8 @@ def fetch_openf1(
             raise ProviderError("invalid response")
         return data
 
-    # Race Gaps caches the normalized result, including failures.
-    if ingestion or path == "intervals":
+    # Selected telemetry and Race Gaps retain normalized results in their services.
+    if ingestion or selected or path == "intervals":
         return load()
     if path == "sessions":
         store = cache.OPENF1_SESSIONS_CACHE
@@ -128,6 +136,11 @@ def cached_session_rows(path, session_key):
 def shorten_driver_lookup_ttl(session_key):
     query = "?" + urlencode({"session_key": session_key})
     cache.OPENF1_CACHE.shorten_ttl((revision_key(), ("drivers", query)), cache.NEGATIVE_TTL)
+
+
+def shorten_lap_lookup_ttl(session_key, driver_number):
+    query = "?" + urlencode({"driver_number": driver_number, "session_key": session_key})
+    cache.OPENF1_CACHE.shorten_ttl((revision_key(), ("laps", query)), cache.NEGATIVE_TTL)
 
 
 def load_pit_observations(session_key):

@@ -18,6 +18,7 @@ export const workspaces = {
 };
 
 export const telemetryChannels = ["speed", "gear", "throttle", "brake", "rpm"];
+const telemetrySelections = [...telemetryChannels, "compareA", "compareB"];
 const FALLBACK_SEASON = 2026;
 
 function positiveInteger(value) {
@@ -40,7 +41,7 @@ export function readSelection(search) {
   const driverB = linkedContext ? driverName(params.get("driverB")) : "";
   const telemetry = {};
   if (linkedContext) {
-    for (const channel of telemetryChannels) {
+    for (const channel of telemetrySelections) {
       const driver = driverName(params.get(`${channel}Driver`));
       const lap = positiveInteger(params.get(`${channel}Lap`));
       if (driver) telemetry[channel] = { driver, lap: lap ? String(lap) : "fastest" };
@@ -71,7 +72,7 @@ export function writeSelection(search, selection) {
     session: selection.round || selection.session === "sprint" ? selection.session : null,
     ...selection.h2h,
   };
-  for (const channel of telemetryChannels) {
+  for (const channel of telemetrySelections) {
     const card = selection.telemetry[channel];
     entries[`${channel}Driver`] = card?.driver;
     entries[`${channel}Lap`] = card?.driver && positiveInteger(card.lap);

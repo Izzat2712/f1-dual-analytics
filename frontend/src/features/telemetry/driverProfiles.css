@@ -1,0 +1,25 @@
+.driver-samples, .sample-lane { display: grid; gap: 0.75rem; min-width: 0; }
+.sample-lane { align-content: start; border-top: 3px solid var(--ink); font-variant-numeric: tabular-nums; }
+.sample-lane > strong, .sample-lane .telemetry-profile-time { color: var(--ink); }
+.sample-lane h4 { margin: 0.7rem 0 0; }
+.sample-actions, .sample-band { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.sample-actions span { flex: 1 1 9rem; }
+.sample-actions .chip[aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+.sample-band { justify-content: space-between; text-transform: capitalize; }
+.sample-band > i, .sample-strip {
+  width: 100%;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  height: 0.62rem;
+  border-radius: 1rem;
+}
+.sample-band b { display: block; height: 100%; background: var(--ink); border-radius: inherit; }
+.sample-strip { position: relative; height: 0.25rem; margin: 0.65rem 0; }
+.sample-strip i {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 0.68rem;
+  height: 0.68rem;
+  border-radius: 50%;
+  background: var(--ink);
+}

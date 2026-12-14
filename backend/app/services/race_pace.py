@@ -35,6 +35,19 @@ def _duration(value):
     return round(us) if isfinite(us) else None
 
 
+def provider_lap(raw, lap, session):
+    point = LapObservation(lap=lap, session_kind=session, lap_us=_duration(raw.get("lap_duration")))
+    for field in ("pit_in", "pit_out", "accurate", "deleted", "generated", "reconstructed", "valid"):
+        flag = raw.get(field, raw.get(f"is_{field}_lap"))
+        if type(flag) is bool:
+            point[field] = flag
+    if isinstance(raw.get("track_status"), list) and all(isinstance(s, str) for s in raw["track_status"]):
+        point["track_status"] = raw["track_status"]
+    if raw.get("conditions") in ("wet", "dry"):
+        point["conditions"] = raw["conditions"]
+    return point
+
+
 def _speed(value):
     if isinstance(value, bool):
         return None
@@ -111,15 +124,7 @@ def _open_entries(season, event, session, rows):
         number, lap = _number(raw.get("driver_number")), _number(raw.get("lap_number"))
         if number not in resolved or not lap:
             continue
-        point = LapObservation(lap=lap, session_kind=session, lap_us=_duration(raw.get("lap_duration")))
-        for field in ("pit_in", "pit_out", "accurate", "deleted", "generated", "reconstructed", "valid"):
-            flag = raw.get(field, raw.get(f"is_{field}_lap"))
-            if type(flag) is bool:
-                point[field] = flag
-        if isinstance(raw.get("track_status"), list) and all(isinstance(s, str) for s in raw["track_status"]):
-            point["track_status"] = raw["track_status"]
-        if raw.get("conditions") in ("wet", "dry"):
-            point["conditions"] = raw["conditions"]
+        point = provider_lap(raw, lap, session)
         # Conflicting duplicates cannot be resolved by response order.
         index = number, lap
         previous = observations.get(index, {})

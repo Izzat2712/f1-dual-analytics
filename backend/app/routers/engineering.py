@@ -15,7 +15,7 @@ from ..services.race_control import build_race_control
 from ..services.race_gaps import build_race_gaps
 from ..services.race_pace import build_race_pace, build_session_insights
 from ..services.seasons import get_driver_result, get_round_payload
-from ..services.telemetry import build_round_telemetry_catalog, build_telemetry_trace
+from ..services.telemetry import build_round_telemetry_catalog, build_telemetry_comparison, build_telemetry_trace
 from ..services.tyres import build_tyre_strategy
 from ..simulation.qualifying import build_qualifying_simulator
 
@@ -199,8 +199,24 @@ def engineering_round_telemetry_trace(
     driver: str = Query(""),
     lap: str = Query("fastest"),
     session: Literal["race", "sprint"] = Query("race"),
+    representation: Literal["legacy", "analytical", "channels", "spatial"] = Query("legacy"),
 ) -> dict:
-    return build_telemetry_trace(season, round_no, session, driver, lap)
+    return build_telemetry_trace(season, round_no, session, driver, lap, representation)
+
+
+@router.get("/api/engineering/telemetry/{round_no}/compare")
+def engineering_telemetry_comparison(
+    round_no: int,
+    driver_a: str = Query(..., min_length=1),
+    driver_b: str = Query(..., min_length=1),
+    season: int = Query(2025),
+    session: Literal["race", "sprint"] = Query("race"),
+    lap_a: str = Query("fastest"),
+    lap_b: str = Query("fastest"),
+) -> dict:
+    validate_season(season)
+    return build_telemetry_comparison(season, round_no, session, driver_a, driver_b, lap_a, lap_b)
+
 
 @router.get("/api/engineering/quali-simulator/{round_no}")
 def engineering_quali_simulator(

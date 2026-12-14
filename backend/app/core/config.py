@@ -6,6 +6,7 @@ from ..season_data import SUPPORTED_SEASONS
 
 
 OPENF1_BASE = "https://api.openf1.org/v1"
+OPENF1_SPATIAL_ENABLED = os.getenv("OPENF1_SPATIAL_ENABLED", "").strip() == "1"
 OPENF1_TOKEN_URL = "https://api.openf1.org/token"
 OPENF1_ACCESS_TOKEN = os.getenv("OPENF1_ACCESS_TOKEN", "").strip()
 OPENF1_USERNAME = os.getenv("OPENF1_USERNAME", "").strip()
